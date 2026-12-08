@@ -10,7 +10,15 @@
   function floorsLabel(f) { return t("floors." + f); }
 
   function render() {
-    $("logo-mark").innerHTML = icon("house");
+    document.querySelectorAll(".logo-mark").forEach((el) => (el.innerHTML = icon("house")));
+
+    // Social network icons (menu + footer); links come from config.js → social.
+    const SOC = { instagram: "Instagram", tiktok: "TikTok", youtube: "YouTube", facebook: "Facebook" };
+    const socHtml = Object.keys(SOC).filter((k) => cfg.social && cfg.social[k]).map((k) =>
+      `<a href="${esc(cfg.social[k])}" target="_blank" rel="noopener" aria-label="${SOC[k]}" title="${SOC[k]}">${icon(k)}</a>`).join("");
+    document.querySelectorAll("[data-socials]").forEach((el) => (el.innerHTML = socHtml));
+    const mb = $("menu-btn");
+    if (mb) { mb.innerHTML = icon(document.body.classList.contains("menu-open") ? "close" : "menu"); mb.setAttribute("aria-label", t("nav.menu")); }
 
     $("hero-feats").innerHTML = [
       ["cube", "hero.f1"], ["check", "hero.f2"], ["shield", "hero.f3"]
@@ -104,11 +112,24 @@
     setTimeout(() => { const n = $("call-name"); if (n) n.focus(); }, 30);
   }
 
+  // ---------------- Mobile menu ----------------
+  function setMenu(open) {
+    const m = $("mobile-menu"), b = $("menu-btn");
+    if (!m || !b) return;
+    m.hidden = !open;
+    document.body.classList.toggle("menu-open", open);
+    b.setAttribute("aria-expanded", open ? "true" : "false");
+    b.innerHTML = icon(open ? "close" : "menu");
+  }
+
   document.addEventListener("click", (e) => {
     if (e.target.closest("[data-callback]")) openCall();
     if (e.target.closest("[data-close-call]")) $("call-modal").hidden = true;
+    if (e.target.closest("#menu-btn")) setMenu($("mobile-menu").hidden);
+    else if (e.target.closest("#mobile-menu a")) setMenu(false);
   });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape") $("call-modal").hidden = true; });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") { $("call-modal").hidden = true; setMenu(false); } });
+  window.addEventListener("resize", () => { if (window.innerWidth > 1240) setMenu(false); });
 
   document.addEventListener("DOMContentLoaded", render);
   SAH.onLang(render);

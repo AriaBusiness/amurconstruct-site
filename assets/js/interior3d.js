@@ -211,13 +211,55 @@
     m.castShadow = true; m.receiveShadow = true;
     g.add(m);
   }
-  // Wall in local coords: x along the wall, local +z = outside. wins: [{ u, w, sill, h, curtains }]
+  // Door in a wall opening (local wall coords, room side = -z).
+  // d.door: "wood" — closed wooden door with lining, casing and lever handle;
+  //         "glass" — two-panel glass sliding door (terrace); "open" — bare opening (shell build).
+  function doorIn(g, d) {
+    const dh = d.h, dw = d.w, u = d.u, zi = -T / 2;
+    if (d.door === "open") return;
+    if (d.door === "glass") {
+      const fr = "#2a2d31", o = { rough: 0.4 };
+      box(dw, 0.04, T + 0.04, fr, u, 0, 0, g, o); // threshold
+      box(dw, 0.07, T + 0.04, fr, u, dh - 0.07, 0, g, o);
+      [u - dw / 2 + 0.035, u + dw / 2 - 0.035].forEach((x) => box(0.07, dh, T + 0.04, fr, x, 0, 0, g, o));
+      const pw = dw / 2 + 0.03;
+      [[-1, 0.035], [1, -0.035]].forEach(([sd, dz]) => {
+        const px = u + sd * (dw / 4 - 0.015);
+        const glass = box(pw - 0.1, dh - 0.2, 0.02, "#bcd9ea", px, 0.09, dz, g, { opacity: 0.12, rough: 0.03, metal: 0.2 });
+        glass.castShadow = false;
+        [px - pw / 2 + 0.03, px + pw / 2 - 0.03].forEach((x) => box(0.06, dh - 0.11, 0.05, fr, x, 0.04, dz, g, o));
+        box(pw, 0.06, 0.05, fr, px, 0.04, dz, g, o);
+        box(pw, 0.06, 0.05, fr, px, dh - 0.13, dz, g, o);
+      });
+      box(0.03, 0.55, 0.04, "#c9ccd0", u + 0.1, 0.8, -0.085, g, { metal: 0.85, rough: 0.25 }); // pull handle
+      return;
+    }
+    const wood = d.look || "#9a7151", metal = { metal: 0.85, rough: 0.25 }; // oak veneer (plank textures read as slats on a door)
+    [u - dw / 2 + 0.02, u + dw / 2 - 0.02].forEach((x) => box(0.04, dh, T + 0.01, wood, x, 0, 0, g)); // lining
+    box(dw, 0.04, T + 0.01, wood, u, dh - 0.04, 0, g);
+    [u - dw / 2 - 0.03, u + dw / 2 + 0.03].forEach((x) => box(0.08, dh + 0.06, 0.025, wood, x, 0, zi - 0.0125, g)); // casing
+    box(dw + 0.22, 0.08, 0.025, wood, u, dh, zi - 0.0125, g);
+    box(dw - 0.08, dh - 0.05, 0.04, wood, u, 0.01, zi + 0.05, g); // leaf
+    [0.75, 1.45].forEach((y) => box(dw - 0.26, 0.012, 0.004, "#4a3a2c", u, y, zi + 0.028, g)); // grooves
+    const hx = u + dw / 2 - 0.14;
+    box(0.05, 0.13, 0.012, "#c9ccd0", hx, 0.95, zi + 0.024, g, metal); // rosette
+    box(0.14, 0.022, 0.024, "#c9ccd0", hx - 0.05, 1.03, zi + 0.006, g, metal); // lever
+  }
+
+  // Wall in local coords: x along the wall, local +z = outside.
+  // wins: [{ u, w, sill, h, curtains }] windows, or [{ u, w, h, door }] doors (see doorIn).
   function wall(len, look, wins, place, baseLook) {
     const g = new THREE.Group();
     let cur = -len / 2;
     (wins || []).slice().sort((a, b) => a.u - b.u).forEach((wn) => {
       const l = wn.u - wn.w / 2, r = wn.u + wn.w / 2;
       if (l > cur) box(l - cur, H, T, look, (cur + l) / 2, 0, 0, g);
+      if (wn.door) {
+        if (wn.h < H) box(wn.w, H - wn.h, T, look, wn.u, wn.h, 0, g);
+        doorIn(g, wn);
+        cur = r;
+        return;
+      }
       if (wn.sill > 0) box(wn.w, wn.sill, T, look, wn.u, 0, 0, g);
       const head = wn.sill + wn.h;
       if (head < H) box(wn.w, H - head, T, look, wn.u, head, 0, g);
@@ -235,7 +277,15 @@
       cur = r;
     });
     if (cur < len / 2) box(len / 2 - cur, H, T, look, (cur + len / 2) / 2, 0, 0, g);
-    if (!bareRoom) box(len, 0.09, 0.02, baseLook || "#f4f2ee", 0, 0, -T / 2 - 0.012, g, { rough: 0.6 }); // skirting board (none in a shell)
+    if (!bareRoom) {
+      // Skirting board (none in a shell), interrupted at doors.
+      let a = -len / 2;
+      const cuts = (wins || []).filter((wn) => wn.door).map((wn) => [wn.u - wn.w / 2 - 0.08, wn.u + wn.w / 2 + 0.08]).sort((x, y) => x[0] - y[0]);
+      cuts.concat([[len / 2, len / 2]]).forEach(([c0, c1]) => {
+        if (c0 > a) box(c0 - a, 0.09, 0.02, baseLook || "#f4f2ee", (a + c0) / 2, 0, -T / 2 - 0.012, g, { rough: 0.6 });
+        a = Math.max(a, c1);
+      });
+    }
     g.position.set(place.x, 0, place.z);
     g.rotation.y = place.ry;
     root.add(g);
@@ -416,6 +466,13 @@
     }
   }
 
+  // ---------------------------------------------------------------- doors per room
+  // Interior door 0.9 × 2.1 m; terrace sliding door when the terrace option is on.
+  const DOOR_H = 2.1;
+  const hasTerraceDoor = (s) => !!s.terrace && s.service !== "renovation";
+  const inDoor = (u, w, kind) => ({ u, w: w || 0.9, h: DOOR_H, door: kind || "wood" });
+  const terraceDoor = (s, kind) => (s.windows === "panoramic" ? { u: 0, w: 2.0, h: 2.5, door: kind || "glass" } : { u: 0, w: 2.2, h: 2.4, door: kind || "glass" });
+
   // ---------------------------------------------------------------- rooms
   function living(s) {
     const W = 10, D = 7.5, fin = s.finish || "comfort", prem = fin === "premium", std = fin === "standard";
@@ -423,9 +480,9 @@
     const curtains = std ? null : prem ? "#e9e2d4" : "#efeae1";
     const win = pano ? { w: 2.6, sill: 0.05, h: 2.6, curtains } : { w: 1.7, sill: 0.8, h: 1.7, curtains };
     room(W, D, s, {
-      front: [Object.assign({ u: -2.4 }, win), Object.assign({ u: 2.4 }, win)],
+      front: [Object.assign({ u: -2.4 }, win), Object.assign({ u: 2.4 }, win)].concat(hasTerraceDoor(s) ? [terraceDoor(s)] : []),
       right: [Object.assign({ u: 1.2 }, win)],
-      back: [], left: []
+      back: [inDoor(0.55)], left: []
     }, null, [[2.6, -1.2], [2.7, 2.1], [-2.4, 0.9, H - 0.3, 0.45]]);
     const fronts = FRONTS[s.kitchenStyle] || "#f1efea";
     const counter = prem || s.kitchenStyle === "dark" ? "@marble" : s.kitchenStyle === "oak" ? "#2b2e33" : "@porcelain";
@@ -466,7 +523,7 @@
     if (!std) rbox(3.2, 0.015, 2.4, 0.007, prem ? "#d8cfc0" : "#b9b2a6", -2.6, 0.003, 0.9, root, { rough: 1 });
     real("sofa_02", { x: -1.25, z: 0.9, ry: -Math.PI / 2, s: 1.3 }, () => sofa(-1.3, 0.9, -Math.PI / 2, 2.6, fabric, !std));
     real("modern_coffee_table_01", { x: -2.7, z: 0.9 }, () => box(1.1, 0.35, 0.65, prem ? "@marble" : "@wood", -2.7, 0, 0.9));
-    if (!std) { real("modern_arm_chair_01", { x: -3.4, z: 2.75, ry: Math.PI * 0.8 }); floorLamp(-1.0, 2.75); }
+    if (!std) { real("modern_arm_chair_01", { x: -3.4, z: 2.75, ry: Math.PI * 0.8 }); floorLamp(hasTerraceDoor(s) ? -1.4 : -1.0, 2.75); }
     // TV / fireplace wall (left)
     const fire = (s.heating || []).includes("fireplace");
     box(0.45, 0.45, 2.2, fronts === "#3a3d42" ? "#3a3d42" : "@wood", -W / 2 + 0.25, 0, 0.9);
@@ -482,7 +539,7 @@
       box(0.06, 0.75, 1.35, "#0c0d0e", -W / 2 + 0.12, 1.15, 0.9, root, { rough: 0.15, metal: 0.3 });
     }
     // Wall decor
-    art(-1.6, 1.85, -D / 2 + 0.02, 0, 1.2, 0.85, 1);
+    art(-1.9, 1.85, -D / 2 + 0.02, 0, 1.0, 0.75, 1);
     if (!std) art(W / 2 - 0.02, 1.7, -1.6, -Math.PI / 2, 0.9, 0.65, 2);
     if (!std) { plant(-W / 2 + 0.6, D / 2 - 0.6, 1.3); plant(W / 2 - 0.5, D / 2 - 0.5, 1.1); }
     if (prem) {
@@ -497,7 +554,7 @@
     const W = 5.6, D = 4.8, fin = s.finish || "comfort", prem = fin === "premium", std = fin === "standard";
     const pano = s.windows === "panoramic";
     const curtains = prem ? "#d9cfc0" : "#ece6db";
-    room(W, D, s, { front: [pano ? { u: 0, w: 2.8, sill: 0.05, h: 2.6, curtains } : { u: 0, w: 1.8, sill: 0.8, h: 1.7, curtains }], back: [], left: [], right: [] },
+    room(W, D, s, { front: [pano ? { u: 0, w: 2.8, sill: 0.05, h: 2.6, curtains } : { u: 0, w: 1.8, sill: 0.8, h: 1.7, curtains }], back: [], left: [inDoor(-1.65)], right: [] },
       null, [[-1.35, -D / 2 + 0.4, 0.95, 0.35], [1.35, -D / 2 + 0.4, 0.95, 0.35], [0, 0.3]]);
     const bz = -D / 2 + 1.15;
     // Upholstered headboard
@@ -529,7 +586,7 @@
   function bathroom(s) {
     const W = 3.6, D = 3.0, style = s.bathStyle || "marble", prem = (s.finish || "comfort") === "premium";
     const tile = style === "marble" ? "@marble" : style === "slate" ? "@slate" : "@microcement";
-    room(W, D, s, { front: [{ u: 0.8, w: 0.8, sill: 1.6, h: 0.8 }], back: [], left: [], right: [] }, { floor: tile, wall: tile }, [[-0.6, -D / 2 + 0.5, 2.1, 0.4]]);
+    room(W, D, s, { front: [{ u: 0.8, w: 0.8, sill: 1.6, h: 0.8 }, inDoor(-0.1, 0.8)], back: [], left: [], right: [] }, { floor: tile, wall: tile }, [[-0.6, -D / 2 + 0.5, 2.1, 0.4]]);
     // Floating vanity with a vessel basin, backlit mirror
     const wood = style === "slate" ? "#2b2e33" : "@wood";
     rbox(1.3, 0.45, 0.5, 0.02, wood, -0.6, 0.4, -D / 2 + 0.25);
@@ -568,19 +625,19 @@
     const pano = s.windows === "panoramic";
     const looks = { floor: "@concrete", wall: wallLook };
     if (roomId === "bathroom") {
-      room(3.6, 3.0, s, { front: [{ u: 0.8, w: 0.8, sill: 1.6, h: 0.8 }], back: [], left: [], right: [] }, looks, [], true);
+      room(3.6, 3.0, s, { front: [{ u: 0.8, w: 0.8, sill: 1.6, h: 0.8 }, inDoor(-0.1, 0.8, "open")], back: [], left: [], right: [] }, looks, [], true);
       [[-0.9, 0.55], [-0.75, 0.55], [0.55, 0.25]].forEach(([x, y]) => { const p = cyl(0.025, 0.12, "#c9c6bf", x, y, -1.5 + 0.06, root, { rough: 0.6 }, 10); p.rotation.x = Math.PI / 2; });
       cyl(0.055, 0.12, "#8b8f94", 0.55, 0.0, -1.5 + 0.3, root, { rough: 0.6 }, 14);
       cyl(0.05, 0.02, "#3a3d42", -1.25, 0.0, 0.95, root, null, 14);
       return;
     }
     if (roomId === "bedroom") {
-      room(5.6, 4.8, s, { front: [pano ? { u: 0, w: 2.8, sill: 0.05, h: 2.6 } : { u: 0, w: 1.8, sill: 0.8, h: 1.7 }], back: [], left: [], right: [] }, looks, [], true);
+      room(5.6, 4.8, s, { front: [pano ? { u: 0, w: 2.8, sill: 0.05, h: 2.6 } : { u: 0, w: 1.8, sill: 0.8, h: 1.7 }], back: [], left: [inDoor(-1.65, 0.9, "open")], right: [] }, looks, [], true);
       box(0.08, 0.12, 0.06, "#c9c6bf", -2.0, 0.3, -2.4 + 0.03); // socket box
       return;
     }
     const win = pano ? { w: 2.6, sill: 0.05, h: 2.6 } : { w: 1.7, sill: 0.8, h: 1.7 };
-    room(10, 7.5, s, { front: [Object.assign({ u: -2.4 }, win), Object.assign({ u: 2.4 }, win)], right: [Object.assign({ u: 1.2 }, win)], back: [], left: [] }, looks, [], true);
+    room(10, 7.5, s, { front: [Object.assign({ u: -2.4 }, win), Object.assign({ u: 2.4 }, win)].concat(hasTerraceDoor(s) ? [terraceDoor(s, "open")] : []), right: [Object.assign({ u: 1.2 }, win)], back: [inDoor(0.55, 0.9, "open")], left: [] }, looks, [], true);
     if (s.floors !== "1") stairs(Object.assign({}, s, { stairs: s.stairs || "lshape", stairsMat: "shell" }), -5, -3.75);
     // Utility stubs where the kitchen will be
     [[2.6, 0.5], [2.8, 0.5]].forEach(([x, y]) => { const p = cyl(0.02, 0.12, "#c9c6bf", x, y, -3.75 + 0.06, root, { rough: 0.6 }, 10); p.rotation.x = Math.PI / 2; });
@@ -593,7 +650,7 @@
     const [L, Wp] = (s.poolSize || "8x4").split("x").map(Number);
     const deck = s.finish === "premium" ? "@travertine" : "@porcelain";
     room(W, D, s, {
-      front: [-3.6, 0, 3.6].map((u) => ({ u, w: 1.8, sill: 2.05, h: 0.7 })), back: [], left: [], right: []
+      front: [-3.6, 0, 3.6].map((u) => ({ u, w: 1.8, sill: 2.05, h: 0.7 })), back: [inDoor(4)], left: [], right: []
     }, { floor: deck, wall: "@porcelain", noFloor: true }, [[0, 0, H - 0.5, 0.6], [-4, -2.5, H - 0.4, 0.4], [4, -2.5, H - 0.4, 0.4]]);
     const pz = -0.4, depth = 1.4;
     // Floor around the pool opening
@@ -632,7 +689,7 @@
 
   function update(s, catalog, roomId) {
     if (!root) return;
-    const key = JSON.stringify([roomId, s.floorMat, s.wallFinish, s.kitchenStyle, s.stairs, s.stairsMat, s.bathStyle, s.finish, s.windows, s.heating, s.floors, s.service, s.walls, s.poolSize, s.poolShape, s.poolLight]);
+    const key = JSON.stringify([roomId, s.floorMat, s.wallFinish, s.kitchenStyle, s.stairs, s.stairsMat, s.bathStyle, s.finish, s.windows, s.heating, s.floors, s.service, s.walls, s.poolSize, s.poolShape, s.poolLight, s.terrace]);
     if (key === lastKey) return;
     const changedRoom = !lastKey || JSON.parse(lastKey)[0] !== roomId;
     lastKey = key;

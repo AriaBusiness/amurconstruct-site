@@ -85,7 +85,7 @@ p { margin: 0; }
 }
 .logo-mark svg { width: 20px; height: 20px; }
 .nav { display: flex; gap: 22px; margin-left: 12px; }
-.nav a { text-decoration: none; color: var(--muted); font-size: 15px; font-weight: 500; }
+.nav a { text-decoration: none; color: var(--muted); font-size: 15px; font-weight: 500; white-space: nowrap; }
 .nav a:hover { color: var(--text); }
 .header-right { margin-left: auto; display: flex; align-items: center; gap: 14px; }
 .lang { display: inline-flex; border: 1px solid var(--line); border-radius: var(--radius-sm); overflow: hidden; }
@@ -95,7 +95,7 @@ p { margin: 0; }
 }
 .lang button + button { border-left: 1px solid var(--line); }
 .lang button.is-active { background: var(--text); color: #fff; }
-@media (max-width: 900px) { .nav { display: none; } }
+@media (max-width: 1240px) { .nav { display: none; } }
 @media (max-width: 520px) {
   .header-right .btn { display: none; }
   .site-header .container { gap: 12px; }
@@ -184,8 +184,39 @@ p { margin: 0; }
 .contact-item strong { font-weight: 600; }
 @media (max-width: 760px) { .contacts { grid-template-columns: 1fr; } }
 
-.site-footer { border-top: 1px solid var(--line); padding: 28px 0; color: var(--muted); font-size: 14px; }
-.site-footer .container { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.site-footer { border-top: 1px solid var(--line); padding: 48px 0 24px; color: var(--muted); font-size: 14px; background: var(--bg-soft); }
+.site-footer .footer-grid { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 32px; }
+.footer-brand .logo { color: var(--text); }
+.footer-brand p { margin: 12px 0 18px; }
+.footer-nav { display: flex; flex-direction: column; gap: 10px; }
+.footer-nav a { color: var(--text); text-decoration: none; font-weight: 500; }
+.footer-nav a:hover { color: var(--accent); }
+.footer-title { font-weight: 700; color: var(--text); margin-bottom: 12px; }
+.site-footer .footer-bottom { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-top: 36px; padding-top: 20px; border-top: 1px solid var(--line); }
+@media (max-width: 760px) { .site-footer .footer-grid { grid-template-columns: 1fr; gap: 28px; } }
+
+/* Social icons (menu + footer) */
+.socials { display: flex; flex-wrap: wrap; gap: 10px; }
+.socials a { width: 44px; height: 44px; border-radius: 10px; border: 1px solid var(--line); background: #fff; color: var(--text); display: grid; place-items: center; text-decoration: none; transition: color .15s, border-color .15s; }
+.socials a:hover { color: var(--accent); border-color: var(--accent); }
+.socials .ico { width: 22px; height: 22px; }
+
+/* Mobile menu (burger) */
+.menu-btn { display: none; flex: none; width: 42px; height: 42px; padding: 0; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: #fff; color: var(--text); cursor: pointer; align-items: center; justify-content: center; }
+@media (max-width: 1240px) { .menu-btn { display: inline-flex; } }
+.mobile-menu { position: fixed; top: var(--header-h); left: 0; right: 0; bottom: 0; z-index: 49; background: #fff; padding: 8px 20px 32px; overflow-y: auto; }
+.mobile-menu[hidden] { display: none; }
+.mobile-menu .mm-link { display: block; padding: 16px 2px; font-size: 18px; font-weight: 600; text-decoration: none; border-bottom: 1px solid var(--line); }
+.mobile-menu .btn { width: 100%; margin: 24px 0 28px; }
+body.menu-open { overflow: hidden; }
+@media (max-width: 420px) {
+  .site-header .container { gap: 8px; }
+  .header-right { gap: 8px; }
+  .site-header .logo { font-size: 15px; gap: 8px; letter-spacing: .01em; }
+  .site-header .logo-mark { width: 28px; height: 28px; }
+  .lang button { padding: 5px 6px; font-size: 11px; }
+  .menu-btn { width: 38px; height: 38px; }
+}
 
 /* =====================================================================
    Configurator
@@ -474,3 +505,4 @@ input.is-invalid, textarea.is-invalid { border-color: var(--err); }
 /* v6: step hints, five advantages */
 .step-hint { color: var(--muted); font-size: 14px; margin: -8px 0 18px; line-height: 1.45; }
 #why-grid { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+@media (max-width: 600px) { #why-grid { grid-template-columns: 1fr; } }

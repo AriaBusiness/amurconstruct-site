@@ -26,6 +26,7 @@
       <a class="logo" href="index.html"><span class="logo-mark" id="logo-mark"></span><span data-company>Amur Construct</span></a>
       <nav class="nav" aria-label="Main">
         <a href="#projects" data-i18n="nav.projects"></a>
+        <a href="#why" data-i18n="nav.why"></a>
         <a href="#services" data-i18n="nav.services"></a>
         <a href="#process" data-i18n="nav.process"></a>
         <a href="#contacts" data-i18n="nav.contacts" data-contacts></a>
@@ -38,9 +39,23 @@
         </div>
         <button type="button" class="btn btn-outline btn-call" data-callback data-i18n="call.btn"></button>
         <a class="btn btn-primary" href="configurator.html" data-i18n="cta.build"></a>
+        <button type="button" class="menu-btn" id="menu-btn" aria-controls="mobile-menu" aria-expanded="false"></button>
       </div>
     </div>
   </header>
+
+  <div class="mobile-menu" id="mobile-menu" hidden>
+    <nav aria-label="Mobile">
+      <a class="mm-link" href="#projects" data-i18n="nav.projects"></a>
+      <a class="mm-link" href="#why" data-i18n="nav.why"></a>
+      <a class="mm-link" href="#services" data-i18n="nav.services"></a>
+      <a class="mm-link" href="#process" data-i18n="nav.process"></a>
+      <a class="mm-link" href="#contacts" data-i18n="nav.contacts" data-contacts></a>
+    </nav>
+    <a class="btn btn-primary btn-lg" href="configurator.html" data-i18n="cta.build"></a>
+    <div class="footer-title" data-i18n="footer.follow"></div>
+    <div class="socials" data-socials></div>
+  </div>
 
   <main>
     <section class="hero">
@@ -134,7 +149,26 @@
   </main>
 
   <footer class="site-footer">
-    <div class="container">
+    <div class="container footer-grid">
+      <div class="footer-brand">
+        <a class="logo" href="index.html"><span class="logo-mark"></span><span data-company>Amur Construct</span></a>
+        <p data-i18n="hero.kicker"></p>
+        <a class="btn btn-primary" href="configurator.html" data-i18n="cta.build"></a>
+      </div>
+      <nav class="footer-nav" aria-label="Footer">
+        <div class="footer-title" data-i18n="footer.nav"></div>
+        <a href="#projects" data-i18n="nav.projects"></a>
+        <a href="#why" data-i18n="nav.why"></a>
+        <a href="#services" data-i18n="nav.services"></a>
+        <a href="#process" data-i18n="nav.process"></a>
+        <a href="#contacts" data-i18n="nav.contacts" data-contacts></a>
+      </nav>
+      <div>
+        <div class="footer-title" data-i18n="footer.follow"></div>
+        <div class="socials" data-socials></div>
+      </div>
+    </div>
+    <div class="container footer-bottom">
       <span>© <span data-year></span> <span data-company>Amur Construct</span>. <span data-i18n="footer.rights"></span></span>
       <span id="footer-addr" data-contacts></span>
     </div>

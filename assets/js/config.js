@@ -21,6 +21,15 @@ window.SAH_CONFIG = {
 
   defaultLang: "hy",
 
+  // Social networks (menu + footer). For now the official home pages; replace with our pages later.
+  // Remove a line to hide that icon.
+  social: {
+    instagram: "https://www.instagram.com/",
+    tiktok: "https://www.tiktok.com/",
+    youtube: "https://www.youtube.com/",
+    facebook: "https://www.facebook.com/"
+  },
+
   // Contacts block on the home page. Keep false until real contacts are set below.
   showContacts: false,
   // Placeholder contacts — replace before turning showContacts on.

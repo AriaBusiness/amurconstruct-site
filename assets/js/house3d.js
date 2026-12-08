@@ -197,6 +197,21 @@
       box(ow + 0.2, oh + 0.1, 0.08, COL.frame, 0, 0, 0, g);
       box(ow, oh, 0.1, "#6b7178", 0, 0, 0.02, g, { rough: 0.4, metal: 0.5 });
       for (let l = 1; l < 6; l++) box(ow, 0.025, 0.12, "#50555b", 0, (oh / 6) * l, 0.03, g);
+    } else if (kind === "slider") {
+      // Glass sliding door: two framed panels (one in front of the other), long handle, threshold.
+      const alu = "#8f959b", o = { rough: 0.35, metal: 0.5 };
+      box(ow + 0.16, oh + 0.08, 0.1, COL.frame, 0, 0, 0, g, { rough: 0.45, metal: 0.2 });
+      const pw = ow / 2 + 0.04;
+      [[-1, 0.06], [1, 0.12]].forEach(([sd, z]) => {
+        const px = sd * (ow / 4 - 0.02);
+        const gl = mesh(new THREE.BoxGeometry(pw - 0.14, oh - 0.14, 0.03), K().glassMat(), g);
+        gl.position.set(px, oh / 2, z);
+        box(pw, 0.07, 0.06, alu, px, 0, z, g, o);
+        box(pw, 0.07, 0.06, alu, px, oh - 0.07, z, g, o);
+        [px - pw / 2 + 0.035, px + pw / 2 - 0.035].forEach((x) => box(0.07, oh, 0.06, alu, x, 0, z, g, o));
+      });
+      box(0.045, 0.7, 0.05, "#d0d3d6", -pw / 2 + 0.2, oh * 0.32, 0.17, g, { metal: 0.85, rough: 0.2 }); // handle
+      box(ow + 0.3, 0.05, 0.32, COL.sill, 0, -0.05, 0.12, g, { rough: 0.7 }); // threshold
     } else if (kind === "panel") {
       box(ow, oh, 0.08, COL.wood, 0, 0, 0, g);
     } else if (kind === "stone") {
@@ -273,8 +288,7 @@
     // Terrace: glass sliding door from the living room onto the terrace (back wall).
     if (s.terrace && !reno) {
       const tw = Math.min(w * 0.6, 9), dwid = Math.min(3.2, tw - 1.0);
-      opening(dims, "back", -w / 2 + tw / 2, base + 0.02, dwid, 2.45, "win");
-      opening(dims, "back", -w / 2 + tw / 2 + dwid * 0.25, base + 1.1, 0.05, 0.35, "panel"); // handle
+      opening(dims, "back", -w / 2 + tw / 2, base + 0.02, dwid, 2.45, "slider");
     }
     // Entrance: panel, door, canopy and steps (a full staircase when the house stands on a garage storey).
     if (combined) opening(dims, "front", 0, base, 3.2, storey - 0.1, "panel");
