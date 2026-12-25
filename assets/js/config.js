@@ -11,12 +11,12 @@ window.SAH_CONFIG = {
   projectPhotos: false,
 
   // Where requests go once sending is connected (e.g. Web3Forms / Formspree).
-  emailTo: "",
+  emailTo: "amurconstruct@gmail.com", // for reference: the real recipient is set in the Web3Forms account
   // "off"       — sending not connected yet: visitors see "online requests coming soon".
   // "web3forms" — requests are emailed through web3forms.com (needs web3formsKey below).
   // "demo"      — preview of the email only (for presentations).
-  sendMode: "off",
-  web3formsKey: "", // public access key from web3forms.com (safe to keep in the page)
+  sendMode: "web3forms",
+  web3formsKey: "d6b6135d-1cc7-4e06-9459-163c5212033f", // public access key from web3forms.com (safe to keep in the page)
   emailLang: "ru",  // language of the email the company receives
 
   defaultLang: "hy",
