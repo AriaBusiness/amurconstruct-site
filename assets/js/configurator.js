@@ -745,7 +745,6 @@
   }
 
   document.addEventListener("DOMContentLoaded", () => {
-    $("logo-mark").innerHTML = icon("house");
     initViewer();
     render();
     setBannerHeight();

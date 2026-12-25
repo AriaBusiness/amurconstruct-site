@@ -10,8 +10,6 @@
   function floorsLabel(f) { return t("floors." + f); }
 
   function render() {
-    document.querySelectorAll(".logo-mark").forEach((el) => (el.innerHTML = icon("house")));
-
     // Social network icons (menu + footer); links come from config.js → social.
     const SOC = { instagram: "Instagram", tiktok: "TikTok", youtube: "YouTube", facebook: "Facebook" };
     const socHtml = Object.keys(SOC).filter((k) => cfg.social && cfg.social[k]).map((k) =>
