@@ -30,11 +30,10 @@ window.SAH_CONFIG = {
     facebook: "https://www.facebook.com/"
   },
 
-  // Contacts block on the home page. Keep false until real contacts are set below.
-  showContacts: false,
-  // Placeholder contacts — replace before turning showContacts on.
-  phone: "+374 00 000 000",
-  email: "info@example.com",
+  // Contacts block on the home page (false hides it everywhere).
+  showContacts: true,
+  phone: "+374 41 885887",
+  email: "amurconstruct@gmail.com",
   address: {
     hy: "Երևան, Հայաստան",
     ru: "Ереван, Армения",
