@@ -128,7 +128,7 @@ export function furnish(root, lay, o) {
         const L = Math.min(a - .1, 2.6), z = w0 + .33
         for (const [i, lbl] of [[0, 1], [1, 0]]) { const x = -L / 2 + .33 + i * .64; r(.6, .85, .6, .02, '#f4f4f2', x, 0, z, { rough: .25 }); inside(x, z + .3, 0, () => { const p = c(.19, .02, '#33383c', 0, 0, 0, { rough: .1, metal: .5 }, 28); if (p) { p.rotation.x = Math.PI / 2; p.position.set(0, .46, .005) } }) }
         if (L > 1.9) { box(L - 1.32, .85, .58, front, L / 2 - (L - 1.32) / 2, 0, z); r(.44, .02, .36, .01, '#c9ccd0', L / 2 - .4, .888, z, chrome) }
-        box(L, .035, .62, top, 0, .86, z, { rough: .3 }); if (!wide && a > 2.8) for (const y of [1.45, 1.8]) box(Math.min(L, a * .3), .03, .3, wood, -a / 2 + Math.min(L, a * .3) / 2, y, z - .1)
+        box(L, .035, .62, top, 0, .86, z, { rough: .3 }); if (!wide && a > 2.8) for (const y of [1.45, 1.8]) box(a * .2, .03, .3, wood, -a / 2 + a * .1, y, z - .1)
         r(.42, .5, .34, .05, '@fabric#cbb995', S * (R - .35), 0, f - .5)
       } else if (k === 't') {
         const z = w0 + .3

@@ -23,7 +23,7 @@ function stairStudy(g,layout,q,rough,walk){
  const z=f+.002,y=off+s.rise
  rod([x-1.125,y+.976,z],[x+.02,y+.976,z])
  for(let i=0;i<=11;i++)rod([x-1.10+i*.1,y,z],[x-1.10+i*.1,y+.976,z])
- if(!layout.level)B('concrete',x,y-.091,f+.57,2.2,.182,1.138)
+ if(!layout.level)B(rough?'concrete':'white',x,y-.091,f+.57,2.2,.182,1.138)
 }
 function facadeStudy(g,layout,q,wall,ht,walk,rough){
  const B=g.box.bind(g),zp=q.row?q.z+q.d:q.z

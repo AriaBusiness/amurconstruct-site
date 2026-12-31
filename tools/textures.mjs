@@ -10,7 +10,9 @@ for (const [k, dir] of Object.entries(sets)) for (const [m, f, q] of [['d', 'dif
   const file = `raw/ph/tex/${dir}/${f}.jpg`
   if (!fs.existsSync(file)) { console.log('missing', file); continue }
   if (k === 'clay' && m === 'n') continue // the raw file is a copy of the colour map
-  jobs.push(['-i', file, '-vf', 'scale=1024:1024', '-c:v', 'libwebp', '-quality', String(q), `${out}/${k}-${m}.webp`])
+  // The concrete scan is brownish and blotchy: neutral grey with softer spots reads as concrete.
+  const calm = k === 'concrete' && m === 'd' ? ',hue=s=0.18,eq=contrast=0.62' : ''
+  jobs.push(['-i', file, '-vf', 'scale=1024:1024' + calm, '-c:v', 'libwebp', '-quality', String(q), `${out}/${k}-${m}.webp`])
 }
 for (const f of fs.readdirSync('public/assets/houses').filter(f => /^h\d+\.webp$/.test(f))) {
   const id = f.slice(0, 4), src = `public/assets/houses/${f}`

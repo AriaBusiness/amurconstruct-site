@@ -139,10 +139,10 @@ export function createViewer(host, o = {}) {
   // --- Loop ----------------------------------------------------------------------------------
   function stir(hold = 140) { last = Math.max(last, performance.now() + hold); sample = 0; if (!raf && !disposed) raf = requestAnimationFrame(tick) }
   function blit(m, target) { quad.material = m; gl.setRenderTarget(target); const c = gl.autoClear; gl.autoClear = false; gl.render(quadScene, quadCam); gl.autoClear = c }
-  let still = false
+  let still = false, building = false // no frames while the next scene is half ready
   function tick(now) {
     raf = 0
-    if (disposed || !record || !env || busy || !size()) return
+    if (disposed || building || !record || !env || busy || !size()) return
     if (anim) { const t = clamp((now - anim.t0) / anim.ms, 0, 1), k = t * t * (3 - 2 * t); for (const q of ['yaw', 'pitch', 'zoom']) st[q] = st['t' + q] = anim.a[q] + (anim.b[q] - anim.a[q]) * k; st.pan.lerpVectors(anim.p, anim.q, k); last = now + 60; sample = 0; if (t >= 1) anim = null }
     if (st.spin) { st.tyaw += .0045; last = now + 60; sample = 0 }
     const d = Math.abs(st.tyaw - st.yaw) + Math.abs(st.tpitch - st.pitch) + Math.abs(st.tzoom - st.zoom)
@@ -267,13 +267,14 @@ float dd=length(vP.xz-vec2(0.,${cz.toFixed(2)}));diffuseColor.a=1.-smoothstep(${
     if (!alive()) return
     if (!env) { env = makeEnv(0); envNight = makeEnv(1); envRoom = makeEnv(0, 1) }
     const h = rec.house, changedView = !record || record.mode !== rec.mode || record.house.id !== h.id || (rec.mode === 'room' && (rec.room !== record.room || rec.level !== record.level)) || (rec.mode === 'inside' && rec.level !== record.level)
-    record = rec; mode = rec.mode; evening = !!rec.evening
+    building = true; record = rec; mode = rec.mode; evening = !!rec.evening
     clearWorld()
     const ctx = { ...rec, h, base: o.base, K }
     if (mode === 'outside') await exterior(rec, ctx, alive)
     else if (mode === 'frame') frame(rec, ctx)
     else interior(rec, ctx, alive)
     if (!alive()) return
+    building = false
     if (changedView || rec.reset) home(true)
     lights(); await compile(alive)
   }

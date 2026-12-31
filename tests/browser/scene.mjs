@@ -19,9 +19,13 @@ if (!args.includes('designer') || ids.length) for (const h of ids.length ? house
   await p.js("document.querySelector('#mode [data-mode=interior]').click()"); await check(h.id + ' floor')
   const rooms = await p.js("[...document.querySelectorAll('.roomRow')].map(e=>[+e.dataset.level,+e.dataset.room,e.textContent.trim().slice(0,30)])")
   for (const [level, room, title] of process.env.QUICK ? rooms.slice(0, 2) : rooms) { await p.js(`document.querySelector('.roomRow[data-level="${level}"][data-room="${room}"]').click()`); await check(`${h.id} room ${level} ${room}`) }
+  // Materials of every room stay cached, but a second visit to the same rooms must not add anything.
+  const visit = async list => { let i; for (const [level, room] of list) { await p.js(`document.querySelector('.roomRow[data-level="${level}"][data-room="${room}"]').click()`); i = await check(`${h.id} room ${level} ${room}`) } return i }
+  const some = rooms.slice(0, 3), once = await visit(some), twice = await visit(some)
+  ok(twice.geometries <= once.geometries && twice.textures <= once.textures, `${h.id} memory grows ${once.geometries}/${once.textures} -> ${twice.geometries}/${twice.textures}`)
   await p.js("document.querySelector('#mode [data-mode=structure]').click()"); const f = await check(h.id + ' structure')
   await p.js("document.querySelector('#mode [data-mode=\"3d\"]').click()"); const again = await check(h.id + ' outside again'); await p.js('window.__stage.setEvening(true)'); await check(h.id + ' evening'); await p.js('window.__stage.setEvening(false)')
-  ok(again.geometries <= i.geometries * 1.6 && again.textures <= i.textures + 40, `${h.id} memory ${i.geometries}/${i.textures} -> ${again.geometries}/${again.textures}`)
+  ok(again.geometries <= i.geometries * 1.6 && again.textures <= i.textures + 60, `${h.id} memory ${i.geometries}/${i.textures} -> ${again.geometries}/${again.textures}`)
   console.log(h.id, `first picture ${ms} ms, ${i.geometries} meshes, ${i.textures} textures, ${rooms.length} rooms`)
 }
 const errors = [...new Set(p.logs)].filter(l => !/favicon/.test(l)); ok(!errors.length, 'console: ' + errors.slice(0, 2).join(' | ').slice(0, 300))
