@@ -48,7 +48,9 @@ export async function buildSite({ live = false, base = '/', out = 'dist', origin
     write(`/assets/data/houses-${lang}.json`, JSON.stringify(houses.map(h => ({ id: h.id, name: pick(h.name, lang), url: k.go(h.id), img: k.asset(`houses/${slug[h.id]}-480.webp`), area: k.areaOf(h), form: k.t(h.form), beds: h.beds, baths: h.baths, stone: k.t(h.stone), roof: k.t(h.roof), series: k.t(h.tier === 'premium' ? 'premium' : 'value'), ...prices.houses[h.id] }))))
   }
   pages.push(P.notFound(context('hy', env)), P.admin(context('ru', env)))
-  for (const p of pages) write(p.path, p.html)
+  // Armenian uses its own signs instead of a colon and a full stop.
+  const armenian = text => text.replace(/([\u0561-\u0587]): /g, '$1՝ ').replace(/([\u0561-\u0587])\. (?=[\u0531-\u0587\d])/g, '$1։ ')
+  for (const p of pages) write(p.path, p.html.includes('<html lang="hy"') ? armenian(p.html) : p.html)
 
   // The old designer address keeps working, including links to a chosen project.
   const target = base + R.routes.designer.hy.slice(1)

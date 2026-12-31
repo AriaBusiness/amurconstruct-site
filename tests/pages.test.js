@@ -58,7 +58,7 @@ test('no internal reports, removed buttons, place names or placeholders', () => 
 })
 test('languages are not mixed on the pages', () => {
   for (const [u, s] of content) { const lang = one(s, /<html lang="([a-z]+)/), v = visible(s.replace(/<(?:div|details)[^>]*class="langs[\s\S]*?<\/(?:div|details)>/g, '')).replace(/Հայ(?:երեն)?|Рус(?:ский)?|English/gi, '')
-    if (lang !== 'ru') assert.ok(!/[А-Яа-яЁё]{2,}/.test(v), `${u}: ${v.match(/.{20}[А-Яа-яЁё]{2,}/)?.[0]}`); if (lang !== 'hy') assert.ok(!/[\u0531-\u0587]{2,}/.test(v), `${u}: ${v.match(/.{20}[\u0531-\u0587]{2,}/)?.[0]}`) }
+    if (lang === 'hy') assert.ok(!/[\u0561-\u0587]: /.test(v), `${u}: colon`); if (lang !== 'ru') assert.ok(!/[А-Яа-яЁё]{2,}/.test(v), `${u}: ${v.match(/.{20}[А-Яа-яЁё]{2,}/)?.[0]}`); if (lang !== 'hy') assert.ok(!/[\u0531-\u0587]{2,}/.test(v), `${u}: ${v.match(/.{20}[\u0531-\u0587]{2,}/)?.[0]}`) }
 })
 test('structured data is valid and has no offers, ratings or invented facts', () => {
   for (const [u, s] of content) { const list = all(s, /<script type="application\/ld\+json">([\s\S]*?)<\/script>/g); assert.ok(list.length, u); for (const j of list) { const text = JSON.stringify(JSON.parse(j)); assert.ok(!/"offers"|"price"|aggregateRating|"review"/.test(text), u); assert.ok(text.includes('schema.org')) } if (u !== '/' && u !== '/ru/' && u !== '/en/') assert.ok(list.join('').includes('BreadcrumbList'), u) }
