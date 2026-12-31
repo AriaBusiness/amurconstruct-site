@@ -198,6 +198,7 @@ footer{background:#17271f;color:#f4f4eb}.foot{padding-block:62px 34px}.footGrid{
 .stepper{display:flex;align-items:center;gap:8px;font-style:normal}.stepper b{min-width:26px;text-align:center}.stepper .orb{width:42px;height:42px;border-color:#c3c9c0}.numCtrl i{font-style:normal;display:flex;align-items:center;gap:8px;white-space:nowrap}.numCtrl input{width:120px;min-height:44px;padding:9px 12px;text-align:right}
 .sub{border-left:2px solid #c9d3c5;padding-left:14px;margin:4px 0 8px}.sub>*+*{margin-top:8px}
 .mortOut,.sumBlock dl{margin-top:12px}.mortOut div,.sumBlock dl div{display:flex;justify-content:space-between;gap:14px;padding:7px 0;border-top:1px solid var(--line);font-size:14.5px}.mortOut dt,.sumBlock dt{color:var(--muted)}.mortOut dd,.sumBlock dd{text-align:right;font-weight:550}.mortOut div:first-child dd{font-size:20px}.sumBlock+.sumBlock{margin-top:18px}
+#properties h1{margin-bottom:16px}#wholeFloor{margin-top:10px;min-height:46px}
 #panel>.pill{margin-top:14px}
 
 /* Dialogs, comparison, messages */

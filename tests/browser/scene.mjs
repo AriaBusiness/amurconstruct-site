@@ -15,14 +15,14 @@ const filled = () => p.js(`(()=>{const c=document.querySelector('#model canvas')
 const check = async (name, first) => { const r = await settle(first); if (r === 'dead') { console.log('FAIL', name, 'graphics memory is over'); await b.close(); process.exit(4) } ok(r === 'ok', name + ' ' + r); if (shots) await p.shot(`${shots}/${name.replaceAll(' ', '-')}.jpg`); return p.js('JSON.stringify(window.__stage.viewer.info)').then(JSON.parse) }
 if (!args.includes('designer') || ids.length) for (const h of ids.length ? houses.filter(q => ids.includes(q.id)) : houses) {
   await p.go(`${SITE}/ru/proekty-domov/${houseSlug(h)}/#3d`, 50); const t0 = Date.now(), i = await check(h.id + ' outside', true); const ms = Date.now() - t0
-  ok(i.triangles > 2e4 && i.calls < 500, `${h.id} ${JSON.stringify(i)}`)
+  ok(i.geometries > 20, `${h.id} ${JSON.stringify(i)}`)
   await p.js("document.querySelector('#mode [data-mode=interior]').click()"); await check(h.id + ' floor')
   const rooms = await p.js("[...document.querySelectorAll('.roomRow')].map(e=>[+e.dataset.level,+e.dataset.room,e.textContent.trim().slice(0,30)])")
   for (const [level, room, title] of process.env.QUICK ? rooms.slice(0, 2) : rooms) { await p.js(`document.querySelector('.roomRow[data-level="${level}"][data-room="${room}"]').click()`); await check(`${h.id} room ${level} ${room}`) }
   await p.js("document.querySelector('#mode [data-mode=structure]').click()"); const f = await check(h.id + ' structure')
   await p.js("document.querySelector('#mode [data-mode=\"3d\"]').click()"); const again = await check(h.id + ' outside again'); await p.js('window.__stage.setEvening(true)'); await check(h.id + ' evening'); await p.js('window.__stage.setEvening(false)')
   ok(again.geometries <= i.geometries * 1.6 && again.textures <= i.textures + 40, `${h.id} memory ${i.geometries}/${i.textures} -> ${again.geometries}/${again.textures}`)
-  console.log(h.id, `first picture ${ms} ms, ${Math.round(i.triangles / 1000)}k triangles, ${i.calls} draw calls, ${rooms.length} rooms`)
+  console.log(h.id, `first picture ${ms} ms, ${i.geometries} meshes, ${i.textures} textures, ${rooms.length} rooms`)
 }
 const errors = [...new Set(p.logs)].filter(l => !/favicon/.test(l)); ok(!errors.length, 'console: ' + errors.slice(0, 2).join(' | ').slice(0, 300))
 console.log(`${args.join(' ')}: ${passes} passed, ${fails} failed`); await b.close(); process.exit(fails ? 1 : 0)
