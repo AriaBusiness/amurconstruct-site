@@ -4,7 +4,7 @@
 import * as THREE from 'three'
 import * as K from './kit.js'
 import { plantAll, lawn, beds, dropNature } from './nature.js'
-import { houseMaterial, meshToGroup, walls } from './skins.js'
+import { houseMaterial, floors, meshToGroup, walls } from './skins.js'
 import { furnish } from './furnish.js'
 import { buildPlot } from './plot.js'
 import * as G from '#geometry'
@@ -240,23 +240,26 @@ float dd=length(vP.xz-vec2(0.,${cz.toFixed(2)}));diffuseColor.a=1.-smoothstep(${
     if (alive()) { mirrors(); gl.shadowMap.needsUpdate = true; stir(60) }
   }
   // Mirrors show the room itself: one small panorama taken from the middle of the room.
-  let pano = null
+  let pano = null, blur = null
+  // three.js never releases the blurred copy it makes of such a panorama, so the copy is made here.
+  const mirrorLooks = new Set()
+  function dropPano() { for (const m of mirrorLooks) { m.envMap = null; m.needsUpdate = true } mirrorLooks.clear(); pano?.dispose(); pano = null }
   function mirrors() {
-    pano?.dispose(); pano = null
+    dropPano()
     if (mode !== 'room' || !vplPlan) return
     const glass = new Set(), hide = []
     world.traverse(m => { if (m.isMesh && m.material.userData.mirror) { glass.add(m.material); hide.push(m) } })
     if (!glass.size) return
     interiorLight(-1); gl.shadowMap.needsUpdate = true
-    pano = new THREE.WebGLCubeRenderTarget(weak ? 128 : 256, { type: THREE.HalfFloatType })
-    const cam = new THREE.CubeCamera(.05, 400, pano); vplPlan.box.getCenter(cam.position); cam.position.y = 1.5
+    const cube = new THREE.WebGLCubeRenderTarget(weak ? 128 : 256, { type: THREE.HalfFloatType })
+    const cam = new THREE.CubeCamera(.05, 400, cube); vplPlan.box.getCenter(cam.position); cam.position.y = 1.5
     for (const m of hide) m.visible = false
-    cam.update(gl, scene); gl.setRenderTarget(null)
+    cam.update(gl, scene); blur ??= new THREE.PMREMGenerator(gl); pano = blur.fromCubemap(cube.texture); cube.dispose(); gl.setRenderTarget(null)
     for (const m of hide) m.visible = true
-    for (const m of glass) { m.envMap = pano.texture; m.envMapIntensity = 1; m.roughness = .02; m.metalness = 1; m.needsUpdate = true }
+    for (const m of glass) { mirrorLooks.add(m); m.envMap = pano.texture; m.envMapIntensity = 1; m.roughness = .02; m.metalness = 1; m.needsUpdate = true }
   }
   const ownGlass = []
-  function clearWorld() { nightLights = []; for (const m of ownGlass) { m.emissiveMap?.dispose(); m.dispose() } ownGlass.length = 0; K.free(world); world = new THREE.Group(); scene.add(world); vplPlan = null }
+  function clearWorld() { dropPano(); nightLights = []; for (const m of ownGlass) { m.emissiveMap?.dispose(); m.dispose() } ownGlass.length = 0; K.free(world); world = new THREE.Group(); scene.add(world); vplPlan = null }
 
   async function show(rec) {
     const my = ++stamp, alive = () => my === stamp && !disposed
@@ -363,11 +366,18 @@ float dd=length(vP.xz-vec2(0.,${cz.toFixed(2)}));diffuseColor.a=1.-smoothstep(${
       wall2(.08, z1 - z0, wx - well.w / 2, (z0 + z1) / 2); wall2(.08, z1 - z0, wx + well.w / 2, (z0 + z1) / 2); wall2(well.w, .08, wx, z0 - .02); wall2(well.w, .08, wx, z1 + .02)
       K.box(well.w + .1, .08, z1 - z0 + .1, '#f1ede4', wx, y0 + H2, (z0 + z1) / 2, g, { rough: .95 })
     }
+    // Looking down from the upper floor: the walls and the floor of the storey below.
+    const drop = room && well && (lay.customShaft ? (lay.level > (h.opt?.cellar ? -1 : 0) ? 3.2 : 0) : lay.checked && lay.level ? lay.stair.rise : 0)
+    if (drop) {
+      const look = bare ? '#a9a69e' : walls[h.opt?.wallTone ?? 1], x = well.x + well.w / 2 - lay.w / 2, z = well.z + well.d / 2 - lay.d / 2, part = (w2, y2, d2, look2, x2, y3, z2) => K.box(w2, y2, d2, look2, x2, y3, z2, g, { rough: .93 })
+      for (const k of [-1, 1]) { part(.08, drop, well.d, look, x + k * well.w / 2, -drop, z); part(well.w, drop - (k > 0 ? .2 : 0), .08, look, x, -drop, z + k * (well.d / 2 + .02)) }
+      part(well.w + .1, .06, well.d + .1, bare ? '@concrete#a9a7a1' : floors[h.opt?.floorTone ?? 0], x, -drop - .06, z)
+    }
     K.bake(g); g.traverse(q2 => { if (q2.isMesh) { q2.material.shadowSide = room ? THREE.DoubleSide : null } })
     if (room) {
       const q = lay.rooms[rec.room], w = lay.w, d = lay.d, hall = q.row === 2, back = q.row === 0, clear = m.ceiling || 2.9
       const stair = q.code === 's' && (lay.checked || lay.customShaft)
-      const eye = stair ? V3(q.x + q.w / 2 - w / 2 + (lay.customShaft ? 0 : rec.level ? .56 : -.56), 1.54, Math.min(q.d + .54, d - .4) - d / 2) : V3(q.x + q.w * (hall ? .1 : .5) - w / 2, 1.5, q.z + q.d * (hall ? .5 : back ? .87 : .13) - d / 2)
+      const eye = stair ? V3(q.x + q.w / 2 - w / 2 + (lay.customShaft ? 0 : rec.level ? .1 : -.56), 1.54, Math.min(q.d + .54, d - .4) - d / 2) : V3(q.x + q.w * (hall ? .1 : .5) - w / 2, 1.5, q.z + q.d * (hall ? .5 : back ? .87 : .13) - d / 2)
       let aimAt = hall ? Math.PI / 2 : q.row === 1 ? 0 : Math.PI
       // Start in a corner by the door and look across the furniture towards the window.
       if (!hall && q.code !== 's' && !bare && q.w > 1.7) {
@@ -389,7 +399,7 @@ float dd=length(vP.xz-vec2(0.,${cz.toFixed(2)}));diffuseColor.a=1.-smoothstep(${
       if (hall) for (const x of [-1, 1]) holes.push({ x: x * (q.w / 2 - .6) + q.x + q.w / 2 - w / 2, y: 1.6, z: (q.z + q.d / 2) - d / 2, w: .5, h: 1, nx: 0, nz: .01 })
       vplPlan = { windows: holes, lamp: V3(q.x + q.w / 2 - w / 2, clear - .2, q.z + q.d / 2 - d / 2), box: box3 }
       const hole = holes[0], sun3 = V3(-.42, .52, side * .78).normalize()
-      rig = { eye, home: [aimAt, stair || hall ? -.045 : -.13, 1], limit: [-1.2, 1.2], reach: Math.max(w, d) * .75 + 2, centre: V3(0, 1, 0), sun: hole ? sun3 : null, room: true }
+      rig = { eye, home: [aimAt, drop && stair ? -.5 : stair || hall ? -.045 : -.13, 1], limit: [-1.2, 1.2], reach: Math.max(w, d) * .75 + 2, centre: V3(0, 1, 0), sun: hole ? sun3 : null, room: true }
     } else {
       studioFloor(-.26, Math.max(lay.w, lay.d))
       rig = { target: V3(0, .3, 0), fitW: lay.w * 1.12 + 1, fitH: lay.d * .98 + 1.6, deep: lay.d * .28, reach: Math.max(lay.w, lay.d) * .72 + 2, centre: V3(), home: [.34, .98, 1], limit: [.2, 1.52], far: .6 }
@@ -435,7 +445,7 @@ float dd=length(vP.xz-vec2(0.,${cz.toFixed(2)}));diffuseColor.a=1.-smoothstep(${
     pose(y, p, z) { st.yaw = st.tyaw = y; st.pitch = st.tpitch = p; st.zoom = st.tzoom = z; stir() },
     dispose() {
       disposed = true; stamp++; cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); K.free(world); fast?.dispose(); dropNature(); K.dropAll()
-      rt?.dispose(); sum?.dispose(); pano?.dispose(); env?.dispose(); envNight?.dispose(); envRoom?.dispose(); dome.geometry.dispose(); dome.material.dispose(); addM.dispose(); outM.dispose(); gl.dispose(); gl.forceContextLoss(); canvas.remove()
+      rt?.dispose(); sum?.dispose(); dropPano(); blur?.dispose(); env?.dispose(); envNight?.dispose(); envRoom?.dispose(); dome.geometry.dispose(); dome.material.dispose(); addM.dispose(); outM.dispose(); gl.dispose(); gl.forceContextLoss(); canvas.remove()
     }
   }
 }
