@@ -3,7 +3,7 @@ import {spawn} from 'node:child_process';import fs from 'node:fs';import os from
 export async function launch({port=0,gpu=true,args=[]}={}){
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'cdp-'));
  const wd=setTimeout(()=>{console.log('WATCHDOG');p.kill();process.exit(3)},+(process.env.WD||75000));
- const p=spawn(process.env.CHROME||'C:/Program Files/Google/Chrome/Application/chrome.exe',['--headless=new','--remote-debugging-port='+port,'--user-data-dir='+dir,'--no-first-run','--no-default-browser-check','--hide-scrollbars','--force-color-profile=srgb',...(gpu?['--use-angle='+(process.env.ANGLE||'d3d11'),'--enable-gpu','--ignore-gpu-blocklist']:[]),...args,'about:blank'],{stdio:['ignore','ignore','pipe']});
+ const p=spawn(process.env.CHROME||'C:/Program Files/Google/Chrome/Application/chrome.exe',['--headless=new','--remote-debugging-port='+port,'--user-data-dir='+dir,'--no-first-run','--no-default-browser-check','--hide-scrollbars','--force-color-profile=srgb','--disable-extensions','--disable-background-networking','--disable-component-update','--disable-sync','--disable-features=Translate,OptimizationHints,MediaRouter','--renderer-process-limit=1',...(gpu?['--use-angle='+(process.env.ANGLE||'d3d11'),'--enable-gpu','--ignore-gpu-blocklist']:[]),...args,'about:blank'],{stdio:['ignore','ignore','pipe']});
  const ws=await new Promise((ok,no)=>{let b='';p.stderr.on('data',d=>{b+=d;if(process.env.CDPLOG)process.stderr.write(d);const m=b.match(/ws:\/\/\S+/);if(m)ok(m[0])});setTimeout(()=>no(Error('no chrome '+b)),20000)});
  const s=new WebSocket(ws);await new Promise(r=>s.onopen=r);
  let id=0;const wait=new Map(),subs=[];

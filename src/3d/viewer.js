@@ -342,7 +342,7 @@ float dd=length(vP.xz-vec2(0.,${cz.toFixed(2)}));diffuseColor.a=1.-smoothstep(${
     if (room) {
       const q = lay.rooms[rec.room], w = lay.w, d = lay.d, hall = q.row === 2, back = q.row === 0, clear = m.ceiling || 2.9
       const stair = q.code === 's' && (lay.checked || lay.customShaft)
-      const eye = stair ? V3(q.x + q.w / 2 - w / 2 + (lay.customShaft ? 0 : .56), 1.54, Math.min(q.d + .54, d - .4) - d / 2) : V3(q.x + q.w * (hall ? .1 : .5) - w / 2, 1.5, q.z + q.d * (hall ? .5 : back ? .87 : .13) - d / 2)
+      const eye = stair ? V3(q.x + q.w / 2 - w / 2 + (lay.customShaft ? 0 : rec.level ? .56 : -.56), 1.54, Math.min(q.d + .54, d - .4) - d / 2) : V3(q.x + q.w * (hall ? .1 : .5) - w / 2, 1.5, q.z + q.d * (hall ? .5 : back ? .87 : .13) - d / 2)
       const aimAt = hall ? Math.PI / 2 : q.row === 1 ? 0 : Math.PI
       const box3 = new THREE.Box3(V3(q.x - w / 2, 0, q.z - d / 2), V3(q.x + q.w - w / 2, clear, q.z + q.d - d / 2))
       const holes = []

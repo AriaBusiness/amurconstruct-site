@@ -7,7 +7,7 @@ import { houseSlug } from '../../src/pages/routes.js'
 const SITE = process.env.SITE || 'http://localhost:4173', args = process.argv.slice(2), ids = args.filter(a => /^h\d/.test(a)), shots = process.env.SHOTS
 let fails = 0, passes = 0; const ok = (v, name) => { v ? passes++ : (fails++, console.log('FAIL', name)) }
 if (shots) fs.mkdirSync(shots, { recursive: true })
-const b = await launch(), p = await b.page({ w: 1200, h: 760 })
+const b = await launch(), p = await b.page({ w: +process.env.W || 1200, h: +process.env.H || 760 })
 await p.go(SITE + '/robots.txt', 30); if (process.env.LITE) await p.js("localStorage['amur:lite']=''+Date.now()")
 const settle = async (first) => { for (let i = 0; i < 80; i++) { await p.sleep(150); const r = await p.js(`(()=>{const s=window.__stage;return s?.dead?'dead':s?.viewer&&s.viewer.info.sample>=${first ? 6 : 4}&&document.querySelector('#stageStatus').hidden?'ok':''})()`); if (r) return r } return 'timeout' }
 // Share of pixels that differ from the first one: an empty picture gives almost zero.

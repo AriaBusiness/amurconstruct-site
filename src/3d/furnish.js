@@ -62,7 +62,7 @@ export function furnish(root, lay, o) {
           r(bw + .08, .24, 2.08, .03, '@timber#7b5b3f', 0, .1, 1.13); r(bw, .22, 2.0, .07, '#f5f3ee', 0, .34, 1.13); r(bw + .08, .1, 1.42, .05, '@fabric' + bedding, 0, .53, 1.42); r(bw + .1, .035, .56, .015, ['@fabric#7d8b98', '@fabric#8a7458', '@fabric#5f6d5c'][fine], 0, .625, 1.72)
           for (const s of [-1, 1]) { const p = r(bw * .44, .17, .42, .08, '#fcfbf8', s * bw * .235, .56, .42); if (p) p.rotation.x = .2; const t = r(bw * .3, .15, .3, .06, ['@fabric#8c9aa6', '@fabric#b49a7c', '@fabric#a8763f'][fine], s * bw * .2, .62, .66); if (t) t.rotation.x = .3 }
           for (const s of [-1, 1]) { const u = s * (bw / 2 + .32); if (!across && Math.abs(u) + .2 > a / 2) continue; r(.42, .42, .38, .015, kt === 1 ? '#3a3d42' : wood, u, .04, .24); c(.055, .22, '#d9d2c3', u, .46, .24, { rough: .6 }, 16, .04); c(.14, .18, '#f3e8d3', u, .67, .24, { emissive: '#ffd9a0', ei: .7, glow: 2.6, rough: 1 }, 20, .1) }
-          if (walk) art(0, 1.72, .012, 0, bw * .72, .55, q.index)
+          if (walk && across) art(0, 1.72, .012, 0, bw * .72, .55, q.index) // otherwise the window is behind the bed
         }
         r(across ? 2.3 : a * .86, .012, across ? bw + 1.2 : 1.5, .005, '@fabric#cfc6b6', across ? S * (R - 1.6) : 0, .002, across ? -.1 : w0 + 1.7)
         if (across) inside(S * (R - .02), Math.min(-.1, f - bw / 2 - 1.05), -S * Math.PI / 2, bed); else inside(0, w0 + (wide ? .32 : .04), 0, bed)
