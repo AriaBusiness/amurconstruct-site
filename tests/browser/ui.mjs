@@ -6,7 +6,7 @@ let fails = 0, passes = 0
 const ok = (v, name) => { if (process.env.TIME) console.log(((performance.now()) / 1000).toFixed(1), name); v ? passes++ : (fails++, console.log('FAIL', name)) }
 const b = await launch(), stub = `HTMLCanvasElement.prototype.getContext = new Proxy(HTMLCanvasElement.prototype.getContext, { apply: (f, c, a) => /webgl/.test(a[0]) ? null : Reflect.apply(f, c, a) });
 window.__sent = []; const real = window.fetch; window.fetch = (u, o) => /^https?:/.test(String(u)) && !String(u).startsWith(location.origin) ? (window.__sent.push([String(u), o && o.body, o && o.method]), window.__reply ? Promise.resolve(window.__reply(String(u), o)) : Promise.resolve(new Response('{"success":true}', { status: 200 }))) : real(u, o);
-window.$q = s => document.querySelector(s); window.$n = s => document.querySelectorAll(s).length; window.wait = n => new Promise(r => setTimeout(r, n)); window.press = async s => { const e = typeof s === 'string' ? document.querySelector(s) : s; if (!e) throw Error('no ' + s); e.click(); await wait(60) }; window.fill = (s, v) => { const e = document.querySelector(s); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })) };`
+window.$q = s => document.querySelector(s); window.$n = s => document.querySelectorAll(s).length; window.wait = n => new Promise(r => setTimeout(r, n)); window.until = async f => { for (let i = 0; i < 80 && !f(); i++) await wait(100) }; window.press = async s => { const e = typeof s === 'string' ? document.querySelector(s) : s; if (!e) throw Error('no ' + s); e.click(); await wait(60) }; window.fill = (s, v) => { const e = document.querySelector(s); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })) };`
 async function open(url, o = {}) { const p = await b.page({ w: 1366, h: 820, ...o }); await p.S('Page.addScriptToEvaluateOnNewDocument', { source: stub }); await p.go(SITE + url, 250); p.run = code => p.js(`(async()=>{${code}})()`); return p }
 const errors = p => p.logs.filter(l => !/webgl/i.test(l))
 const suite = {
@@ -19,9 +19,9 @@ const suite = {
     for (const s of ['cheap', 'costly', 'small', 'large']) ok(await p.run(`fill('[data-sort]','${s}');const k='${s}'.match(/small|large/)?'area':'price',l=[...document.querySelectorAll('.card')].map(c=>+c.dataset[k]||(k==='area'?('${s}'==='small'?1e4:0):0)),q=[...l].sort((a,b)=>'${s}'.match(/small|cheap/)?a-b:b-a);return l.join()===q.join()`), 'sort ' + s)
     ok(await p.run(`const n=[];for(const e of document.querySelectorAll('[data-filter=beds] option,[data-filter=area] option')){if(!e.value)continue;fill('[data-filter='+e.parentElement.dataset.filter+']',e.value);n.push($n('.card:not([hidden])'));fill('[data-filter='+e.parentElement.dataset.filter+']','')}return n.every(x=>x>0&&x<18)&&n.length>4`), 'every size and bedroom filter finds something')
     ok(await p.run(`await press('[data-fav=h084]');await press('[data-fav=h320]');return $q('[data-favcount]').textContent==='2'&&JSON.parse(localStorage['amur:favourites']).length===2`), 'favourites')
-    ok(await p.run(`await press('[data-open=favourites]');await wait(300);const n=$n('.favItem');await press('#popup [data-close]');return n`) === 2, 'favourites window')
+    ok(await p.run(`await press('[data-open=favourites]');await until(()=>$q('.favItem'));await wait(300);const n=$n('.favItem');await press('#popup [data-close]');return n`) === 2, 'favourites window')
     ok(await p.run(`for(const h of ['h084','h320','h108','h096'])await press('.card [data-compare='+h+']');await wait(300);return JSON.parse(localStorage['amur:compare']).length===3&&$n('#compareDock .compareTile')===3`), 'comparison is limited to three')
-    ok(await p.run(`await press('#compareDock [data-open=compare]');await wait(300);const n=$n('.compareTable thead th,.compareTable th[scope=col]');const s=$q('.compareTable').textContent;return n===3&&s.includes('AMD')&&!/undefined|NaN/.test(s)`), 'comparison table')
+    ok(await p.run(`await press('#compareDock [data-open=compare]');await until(()=>$q('.compareTable'));await wait(300);const n=$n('.compareTable thead th,.compareTable th[scope=col]');const s=$q('.compareTable').textContent;return n===3&&s.includes('AMD')&&!/undefined|NaN/.test(s)`), 'comparison table')
     ok(!errors(p).length, 'errors ' + errors(p)[0]); await p.close()
   },
   async home() {
@@ -42,7 +42,7 @@ const suite = {
   },
   async designer() {
     const p = await open('/ru/3d-konstruktor/')
-    ok(await p.run('await wait(500);return $q("#mode [data-mode=plan]").getAttribute("aria-pressed")') === 'true', 'plan is shown when 3D is not available')
+    ok(await p.run('await until(()=>window.__designer);await wait(500);return $q("#mode [data-mode=plan]").getAttribute("aria-pressed")') === 'true', 'plan is shown when 3D is not available')
     const r = await p.run(`
       const bad=[];let n=0;const D=window.__designer,look=()=>JSON.stringify(D.state);
       for(const x of document.querySelectorAll('#panel details'))x.open=true;

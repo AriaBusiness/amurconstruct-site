@@ -49,11 +49,30 @@ function shrink(t) {
   c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); t.image = c; t.needsUpdate = true
 }
 export function setLite(on) { lite = on; if (on) texes.forEach(shrink) }
+// Until a picture arrives its surface shows the average colour: an empty texture would be black.
+function stand(t, colour) {
+  const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = 1
+  x.fillStyle = colour; x.fillRect(0, 0, 1, 1); t.image = c; t.needsUpdate = true
+}
+// Colours are downloaded first, relief and gloss after them.
+let colours = 0
+const details = []
+function fetchTex(t, name, first) {
+  if (!first && colours) return details.push([t, name])
+  if (first) colours++
+  const next = () => { if (first && !--colours) for (const d of details.splice(0)) fetchTex(...d) }
+  new THREE.ImageLoader().load(`${base}tex/${name}.webp`, i => {
+    t.dispose(); t.image = i; t.needsUpdate = true // the size changes, so the stand-in has to go
+    shrink(t); onAsset(); next()
+  }, undefined, next)
+}
 export function tex(name, srgb) {
   if (!name) return null
   if (texes.has(name)) return texes.get(name)
-  const t = new THREE.TextureLoader().load(`${base}tex/${name}.webp`, q => { shrink(q); onAsset() })
+  const t = new THREE.Texture()
   if (srgb) t.colorSpace = THREE.SRGBColorSpace
+  if (name !== 'forest') stand(t, srgb ? new THREE.Color(...(means[name] || [.5, .5, .5])).getStyle() : /-r$/.test(name) ? 'rgb(255,190,0)' : 'rgb(128,128,255)')
+  fetchTex(t, name, srgb)
   t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = maxAniso
   texes.set(name, t)
   return t
