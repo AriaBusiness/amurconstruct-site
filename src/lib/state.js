@@ -21,8 +21,8 @@ export const minBedroom = 2.2
 // The house described by the state, in the terms of the geometry module.
 export function toHouse(s) {
   return {
-    id: 'custom', width: s.width, depth: s.depth, form: formOf[s.floors], roof: roofOf[s.roofShape], stone: s.trim, finish: s.facade, cover: s.roofMaterial, windows: s.windows,
-    pano: s.windows === 'panoramic', terrace: !!s.terrace, slats: !!s.slats, chimney: !!s.chimney || has('fireplace', s.heating),
+    id: 'custom', width: s.width, depth: s.depth, form: formOf[s.floors], roof: roofOf[s.roofShape], stone: 'stoneWall', trim: s.trim, finish: s.facade, cover: s.roofMaterial, windows: s.windows,
+    pano: s.windows === 'panoramic', pvc: s.windows === 'pvc', terrace: !!s.terrace, slats: !!s.slats, chimney: !!s.chimney || has('fireplace', s.heating),
     opt: {
       beds: s.bedrooms, baths: s.bathrooms, cellar: hasBasement(s), wine: !!s.cellar, utility: !!s.techRoom, laundry: !!s.laundry, reverse: !!s.reverse,
       stairShape: ['straight', 'lshape', 'spiral'].indexOf(s.stairs), stairMat: ['wood', 'concreteWood', 'metalGlass'].indexOf(s.stairsMat),

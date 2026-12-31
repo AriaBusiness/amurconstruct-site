@@ -8,7 +8,7 @@ export const finishes = {
 }
 export const stoneHex = { ...stones, blackTuff: '#3c3836' }
 const covers = { metal: '@metalTile#', soft: '@shingles#', ceramic: '@clay#' }
-const walls = ['#f2f0eb', '#d9d1c5', '#c3cab5', '@concrete#cfc8bd', '@timber#9c6b44']
+export const walls = ['#f2f0eb', '#d9d1c5', '#c3cab5', '@concrete#cfc8bd', '@timber#93725a']
 const floors = ['@parquet#ab8258', '@floorboards#cdae84', '@porcelain#d9d5ce', '@marble#efece6']
 export const bathLook = ['@marble#efece6', '@slate#4a4d50', '@concrete#cfc8bd']
 const bareWall = { tuff: '@stone#b98a70', basalt: '@stone#6a6a68', block: '@concrete#d9d6cf', brick: '@brick#a4523a' }
@@ -38,10 +38,12 @@ export function houseMaterial(name, part, c, table) {
     return mat('#' + (c.roofColor ? hex : '3f4244'), { rough: .5, metal: .2, double: true })
   }
   if (h.id === 'custom' && name === h.stone) return mat(finishes[h.finish] || finishes.tuff, { wear: ['plaster', 'combined'].includes(h.finish) ? .1 : .3 })
+  if (h.id === 'custom' && name === 'trim') return mat('@stone' + (stoneHex[h.trim] || stoneHex.ivory), { wear: .34 })
   if (c.stoneColor && name === h.stone && ['facade', 'chimney', 'canopy', 'bands'].includes(part)) return mat('@stone' + c.stoneColor, { wear: .34 })
   if (stoneNames.has(name)) return mat('@stone' + (stoneHex[name] || '#' + e[0]), { wear: .34 })
   if (e[2] === 'stone') return mat('@' + (name === 'paving' ? 'paving' : 'stone') + '#' + e[0], { wear: .2 })
   if (e[2] === 'timber') return mat('@timber#' + e[0], { rough: .62 })
+  if (name === 'frame' && h.pvc) return mat('#eeede8', { rough: .4 })
   if (name === 'frame') return mat('#25282a', { rough: .42, metal: .5 })
   if (name === 'steel' && part === 'roof') return mat('#2f3335', { rough: .55, metal: .3 })
   if (name === 'steel') return mat('#4c5254', { rough: .35, metal: .75 })

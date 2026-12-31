@@ -72,6 +72,12 @@ float wn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(w
   }
   m.customProgramCacheKey = () => 'wear' + strength
 }
+// Point lights stand in for light bounced around a room and for lamps with their own glowing
+// shades: they light surfaces but must not leave bright dots on glass and polished stone.
+{
+  const chunk = THREE.ShaderChunk, a = '#pragma unroll_loop_start\n\tfor ( int i = 0; i < NUM_POINT_LIGHTS; i ++ ) {', at = chunk.lights_fragment_begin.indexOf(a), end = '#pragma unroll_loop_end', to = chunk.lights_fragment_begin.indexOf(end, at)
+  if (at > 0 && !chunk.lights_fragment_begin.includes('sheen0')) chunk.lights_fragment_begin = chunk.lights_fragment_begin.slice(0, at) + 'vec3 sheen0 = reflectedLight.directSpecular;\n\t' + chunk.lights_fragment_begin.slice(at, to + end.length) + '\n\treflectedLight.directSpecular = sheen0;' + chunk.lights_fragment_begin.slice(to + end.length)
+}
 export function mat(look, o) {
   o = o || {}
   const key = look + '|' + JSON.stringify(o)
@@ -88,6 +94,7 @@ export function mat(look, o) {
     if (tint) { const k = lin(tint), a = set.d ? means[set.d] : [1, 1, 1]; m.color.setRGB(k.r / a[0], k.g / a[1], k.b / a[2]) }
     if (o.wear) masonry(m, o.wear)
   } else m.color.copy(lin(tint))
+  if (o.mirror) m.userData.mirror = true
   if (o.glow) { m.userData.day = o.ei ?? 0; m.userData.night = o.glow; glows.add(m) }
   mats.set(key, m)
   return m

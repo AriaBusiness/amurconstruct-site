@@ -2,7 +2,7 @@
  // so a window outside is always the window of that room inside.
  function buildCustom(){
   const stoneLook=['tuff','tuffBlack','tuffYellow','basalt','travertine','brick'].includes(p.finish)
-  const trim=p.finish==='tuffBlack'||p.finish==='basalt'?'ash':p.finish==='brick'?'ivory':'trim'
+  const trim='trim'
   const combined=p.finish==='combined',panorama=p.windows==='panoramic'||p.pano
   const span=high-Y
   base(0,0,W,D)
@@ -12,7 +12,6 @@
    return{x,l,b:q.wide?.084:q.code==='h'?1.41:.749,t:2.4,q,num:q.wide?Math.max(2,Math.round(l/1.31)):l>1.3?2:1}
   })
   const surround=(holes,front)=>{
-   if(!stoneLook)return
    A('bands',()=>{for(const h of holes){
     if(h.door&&!front)continue
     for(const s of [-1,1])B(trim,h.x+s*(h.l/2+.075),(h.b+h.t)/2,.022,.15,h.t-h.b,.044)
@@ -47,6 +46,15 @@
    for(const s of [-1,1])L(s*X,y,0,s*Math.PI/2,()=>{
     // Local x runs along the depth: +z of the plot is -x on the right wall.
     const holes=side(plan,s).map(o=>({x:-s*(o.z-D/2),l:o.w,b:o.b,t:o.t,num:2})).sort((a,b)=>a.x-b.x)
+    if(combined)A('bands',()=>{
+     // Side walls: a stone dado and one timber bay in the widest gap between the windows.
+     const w=D-.5,foot=Math.min(.7,...holes.map(h=>h.b-.12))
+     if(!j&&foot>.2)B('cladStone',0,foot/2,.03,w,foot,.06)
+     const ends=[-w/2,...holes.flatMap(h=>[h.x-h.l/2-.3,h.x+h.l/2+.3]),w/2];let best=[0,0]
+     for(let i=0;i<ends.length;i+=2)if(ends[i+1]-ends[i]>best[1]-best[0])best=[ends[i],ends[i+1]]
+     const u=Math.min(3.2,best[1]-best[0]),low=j||foot<=.2?0:foot
+     if(u>.9)B('cladWood',(best[0]+best[1])/2,(low+H)/2,.03,u,H-low,.055)
+    })
     panel(M,D-.581,H,holes.map(h=>[h.x,h.l,h.b,h.t,h.num,'clear']));surround(holes)
    })
    if(j)A('bands',()=>B(stoneLook?trim:'steel',0,y-.02,0,W+(stoneLook?.12:.05),stoneLook?.2:.07,D+(stoneLook?.12:.05)))

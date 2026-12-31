@@ -81,7 +81,7 @@ export function furnish(root, lay, o) {
         if (fine && !light) put('sofa_02', sx, z0, -Math.PI / 2, 1.22); else sofa(sx, z0, -Math.PI / 2, len)
         if (light) box(.6, .34, 1, wood, sx - 1.4, 0, z0); else put('modern_coffee_table_01', sx - 1.45, z0, Math.PI / 2, 1)
         if (b > 3.8 && a > 4.6) put('modern_arm_chair_01', sx - 1.9, w0 + .95, .5, 1)
-        lampStand(sx + .05, Math.min(z0 + 1.55, f - .45))
+        lampStand(sx + .05, big ? Math.min(z0 + 1.55, f - .45) : w0 + .45)
         if (big) { const n = b > 4.4 ? 4 : 3; dining(R - Math.max(1.25, (a - 4.4) / 2), z0, a > 8 ? n : 3, a > 7.8 ? 0 : Math.PI / 2) }
         put('potted_plant_01', l + .5, w0 + .5, 1, 1.15); if (a > 5) put('potted_plant_02', R - .45, w0 + .48, 2, 1)
         art(R - .015, 1.62, z0 + (big ? 0 : .2), -Math.PI / 2, 1.3, .86, 1)
@@ -106,7 +106,7 @@ export function furnish(root, lay, o) {
         const wet = Math.min(1, b * .34), vz = Math.min(w0 + wet + .85, f - 1.1), L = Math.min(1.1, b * .32)
         if (fine === 2 && a > 1.75) { r(Math.min(1.7, a - .1), .56, .74, .2, '#fbfaf7', 0, 0, w0 + .44, { rough: .14 }); c(.012, .85, '#c9ccd0', -S * (R - .25), 0, w0 + .95, chrome, 8) } else { box(a, .035, wet, tile, 0, .001, w0 + wet / 2, { rough: .4 }); if (walk || light) { const g = box(a * .62, 2, .01, '#dfeceb', -S * a * .19, .04, w0 + wet, { opacity: .16, rough: .03 }); if (g) g.castShadow = false; c(.13, .015, '#c9ccd0', S * (R - .4), 2.08, w0 + .42, chrome, 24); box(.36, .02, .02, '#c9ccd0', S * (R - .2), 2.1, w0 + .42, chrome) } else B0(a * .62, .95, .01, '#dfeceb', -S * a * .19, .04, w0 + wet, cur, { opacity: .3, rough: .03 }) }
         r(.46, .42, L, .015, wd, S * (R - .24), .42, vz); box(.48, .03, L + .03, opt.bathTone === 1 ? '@marble#efece6' : '@porcelain#e6e2da', S * (R - .25), .84, vz, { rough: .2 }); r(.34, .12, .46, .055, '#ffffff', S * (R - .25), .87, vz, { rough: .12 }); c(.012, .24, '#c9ccd0', S * (R - .06), .87, vz, chrome, 10)
-        if (walk) { const m = B0(.012, .85, L * .86, '#dfe4e6', S * (R - .03), 1.12, vz, cur, { metal: .95, rough: .3 }); m.castShadow = false; B0(.008, .91, L * .86 + .06, '#fff3dc', S * (R - .018), 1.09, vz, cur, { emissive: '#ffe9c6', ei: 2.4 }).castShadow = false }
+        if (walk) { const m = B0(.012, .85, L * .86, '#dfe4e6', S * (R - .03), 1.12, vz, cur, { metal: .95, rough: .3, mirror: true }); m.castShadow = false; B0(.008, .91, L * .86 + .06, '#fff3dc', S * (R - .018), 1.09, vz, cur, { emissive: '#ffe9c6', ei: 2.4 }).castShadow = false }
         const tz2 = Math.min(vz + L / 2 + .55, f - .42)
         if (tz2 - vz > L / 2 + .3) { r(.54, .34, .37, .12, '#ffffff', S * (R - .3), .22, tz2, { rough: .12 }); box(.03, .2, .28, '#dcdedc', S * (R - .02), .95, tz2, { rough: .3 }) }
         box(.03, .8, .46, '#c9ccd0', -S * (R - .04), .95, vz, chrome); r(.05, .5, .4, .02, '@fabric#efe9df', -S * (R - .08), 1.05, vz)
@@ -122,7 +122,7 @@ export function furnish(root, lay, o) {
         const L = Math.min(b - 1.5, 1.9), x = S * (R - .28)
         if (L > .8) { box(.54, 2.3, L, front, x, 0, f - .55 - L / 2 > w0 + 1 ? w0 + 1.05 + L / 2 : 0); for (let i = 1; i < 3; i++) box(.006, 2.2, .008, '#77736a', x - S * .272, .05, w0 + 1.05 + i * L / 3) }
         r(.36, .07, 1, .03, cloth, -S * (R - .2), .42, w0 + 1.5); for (const s of [-1, 1]) box(.32, .42, .04, wood, -S * (R - .2), 0, w0 + 1.5 + s * .44)
-        if (walk) { const m = B0(.012, 1.5, .6, '#dfe4e6', -S * (R - .02), .6, w0 + 2.4 < f - .3 ? w0 + 2.45 : w0 + 1.5, cur, { metal: .95, rough: .3 }); m.castShadow = false }
+        if (walk) { const m = B0(.012, 1.5, .6, '#dfe4e6', -S * (R - .02), .6, w0 + 2.4 < f - .3 ? w0 + 2.45 : w0 + 1.5, cur, { metal: .95, rough: .3, mirror: true }); m.castShadow = false }
         r(Math.min(1.1, a - .3), .012, .7, .004, '@fabric#6b655b', 0, .002, w0 + .55)
       } else if (k === 'w') {
         const L = Math.min(a - .1, 2.6), z = w0 + .33

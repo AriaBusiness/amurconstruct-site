@@ -60,7 +60,7 @@ class Mesh{
   this.face(m,hi);this.face(m,lo.reverse())
  }
 }
-Object.assign(mat,{trim:['e9dcc4',.8,'stone'],decking:['a98560',.7,'timber'],cladStone:['575557',.82,'stone'],cladWood:['a8713f',.6,'timber'],view:['ffffff',.12],rosebud:['e08295',.86],meadow:['858947',.86],reed:['bbb268',.85]})
+Object.assign(mat,{trim:['e9dcc4',.8,'stone'],decking:['a98560',.7,'timber'],cladStone:['575557',.82,'stone'],stoneWall:['c9a27c',.8,'stone'],cladWood:['a8713f',.6,'timber'],view:['ffffff',.12],rosebud:['e08295',.86],meadow:['858947',.86],reed:['bbb268',.85]})
  function house(p){
  const {id,width:W,depth:D,stone:M}=p
  const g=new Mesh(),rand=rng((Number(id.slice(1))||197)*97)

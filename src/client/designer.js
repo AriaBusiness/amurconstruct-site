@@ -143,7 +143,7 @@ function refresh(full = true) {
   const m = reno() ? null : roomLimits(s), lim = $('[data-limits]', panel); if (lim) lim.textContent = m ? `${t('roomsLimit')}: ${t('beds').toLowerCase()} ${m.beds}, ${t('baths').toLowerCase()} ${m.baths}` : ''
   const e = drawPrice(); drawViewList(); drawMortgage(e.total); drawSummary(); $('#undo').disabled = !past.length
 }
-const spotOf = { garage: 'garage', pool: 'pool', poolPlace: 'pool', poolShape: 'pool', poolSize: 'pool', kitchen: 'kitchen', kitchenType: 'kitchen', gazebo: 'gazebo', sauna: 'sauna', kids: 'kids', kidsPlayset: 'kids', kidsSandbox: 'kids', kidsTrampoline: 'kids', kidsHouse: 'kids', water: 'water', fountain: 'water', pond: 'water', waterfall: 'water', fence: 'fence', fenceType: 'fence', solar: 'solar', terrain: 'terrain' }
+const spotOf = { garage: 'garage', pool: 'pool', poolPlace: 'pool', poolShape: 'pool', poolSize: 'pool', kitchen: 'kitchen', kitchenType: 'kitchen', gazebo: 'gazebo', sauna: 'sauna', kids: 'kids', kidsPlayset: 'kids', kidsSandbox: 'kids', kidsTrampoline: 'kids', kidsHouse: 'kids', water: 'water', fountain: 'water', pond: 'water', waterfall: 'water', fence: 'fence', fenceType: 'fence', solar: 'solar', terrain: 'terrain', ac: 'ac', cctv: 'cctv', ev: 'ev' }
 const insideFields = new Set(['floorMat', 'wallFinish', 'kitchenStyle', 'stairs', 'stairsMat', 'bathStyle', 'finish']), roomFor = { kitchenStyle: 'k', bathStyle: 'h', stairs: 's', stairsMat: 's', floorMat: 'l', wallFinish: 'l', finish: 'l' }
 function set(key, value, live) {
   if (JSON.stringify(s[key]) === JSON.stringify(value) && key !== 'quality') return

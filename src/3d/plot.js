@@ -311,6 +311,12 @@ function layout(s, h) {
   // The plot grows with the client's plot area; the layout above is the minimum it needs.
   const need = (left + right) * (front + back), want = Math.max(150, +s.plotArea || 800);
   if (want > need) { const k = Math.min(3, Math.sqrt(want / need)); left *= k; right *= k; front *= k; back *= k; }
+  else if (want < need) {
+    // A small plot: the border comes closer, but never cuts through anything standing in the garden.
+    const pool = s.pool && s.poolPlace !== "indoor", l0 = hw + 1.5 + Math.max(3.6, garageW || 3.6) + 1, side = s.landscape || pool || s.water || s.kids;
+    const min = [side || s.gazebo || s.sauna ? left : l0, side || s.kitchen ? right : hw + (garage === "under" ? 5.2 : 3.2), side ? front : hd + 7.5, side || s.gazebo || s.sauna ? back : hd + 3.2], max = [left, right, front, back];
+    let k = 1; for (; k > 0; k -= .02) { const q = max.map((v, i) => min[i] + (v - min[i]) * k); [left, right, front, back] = q; if ((left + right) * (front + back) <= want) break; }
+  }
   const bounds = { left, right, front, back };
 
   // Driveway: to the side garage, or straight to the basement garage door.
@@ -482,13 +488,17 @@ function layout(s, h) {
   }
   // Meter cabinet at the gate when the utilities are already on the plot.
   if (s.utilities === "connected") { box(0.6, 1.1, 0.28, "#d9dad6", dx - dw / 2 - 0.9, 0, front - 0.5, root, { rough: 0.5 }); box(0.5, 0.5, 0.02, "#9aa09f", dx - dw / 2 - 0.9, 0.5, front - 0.35, root, { rough: 0.4 }); }
-  if (s.pool && s.poolPlace !== "indoor") spots.pool = [hw * 0.4, -(hd + 7)];
-  if (s.water) spots.water = s.fountain ? [hw * 0.5 + 3.4, hd + 7.2] : [hw + 7, hd + 5];
-  if (s.kitchen) spots.kitchen = [kx, kz];
+  if (s.pool && s.poolPlace !== "indoor") spots.pool = [hw * 0.4, -(hd + 7), undefined, .66];
+  if (s.water) spots.water = s.fountain ? [hw * 0.5 + 3.4, hd + 7.2, -.12, .42] : [hw + 7, hd + 5];
+  if (s.kitchen) spots.kitchen = [kx, kz, -.12, .3];
   if (s.gazebo) spots.gazebo = [-(hw + 6), -(hd + 11)];
   if (s.sauna) spots.sauna = [-(hw + 7.5), -(hd + 4)];
   if (s.kids) spots.kids = [hw + 7.5, -hd - 10];
   if (s.fence) spots.fence = [0, front];
+  // Small devices are shown close: x, z, turn, tilt, zoom, height.
+  if (s.ac) spots.ac = [hw + 0.3, -hd + 2.2, 1.2, .3, 2.4, .6];
+  if (s.cctv) spots.cctv = [hw, hd, .7, .16, 2.6, h.wallTop - 0.7];
+  if (s.ev) spots.ev = [dx + dw / 2 + 0.5, hd + 2, .35, .3, 2.2, .7];
   return bounds;
 }
 const bounds = layout(s, h)
