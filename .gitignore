@@ -1,1 +1,4 @@
 demo-photos/
+node_modules/
+dist/
+.cache/

@@ -1,0 +1,271 @@
+{
+  "demo": true,
+  "currency": "AMD",
+  "usdRate": 390,
+  "houses": {
+    "h084": {
+      "turnkey": 31300000,
+      "shell": 17600000
+    },
+    "h096": {
+      "turnkey": 35600000,
+      "shell": 19900000
+    },
+    "h119": {
+      "turnkey": 46400000,
+      "shell": 25100000
+    },
+    "h128": {
+      "turnkey": 46500000,
+      "shell": 26700000
+    },
+    "h134": {
+      "turnkey": 48900000,
+      "shell": 28400000
+    },
+    "h154": {
+      "turnkey": 58400000,
+      "shell": 33200000
+    },
+    "h108": {
+      "turnkey": 40700000,
+      "shell": 22800000
+    },
+    "h126": {
+      "turnkey": 48200000,
+      "shell": 27200000
+    },
+    "h142": {
+      "turnkey": 54900000,
+      "shell": 30600000
+    },
+    "h186": {
+      "turnkey": 94400000,
+      "shell": 51400000
+    },
+    "h204": {
+      "turnkey": 106800000,
+      "shell": 57600000
+    },
+    "h232": {
+      "turnkey": 123400000,
+      "shell": 67200000
+    },
+    "h255": {
+      "turnkey": 132600000,
+      "shell": 71800000
+    },
+    "h286": {
+      "turnkey": 151300000,
+      "shell": 82400000
+    },
+    "h320": {
+      "turnkey": 174400000,
+      "shell": 94300000
+    },
+    "h214": {
+      "turnkey": 112500000,
+      "shell": 61700000
+    },
+    "h242": {
+      "turnkey": 128900000,
+      "shell": 71500000
+    },
+    "h268": {
+      "turnkey": 146600000,
+      "shell": 79500000
+    }
+  },
+  "mortgage": {
+    "rate": 12,
+    "downMin": 10,
+    "down": 30,
+    "terms": [
+      5,
+      10,
+      15,
+      20,
+      25
+    ],
+    "term": 15
+  },
+  "service": {
+    "turnkey": 245000,
+    "shell": 180000,
+    "renovation": 95000
+  },
+  "perM2": {
+    "walls": {
+      "tuff": 0,
+      "basalt": 14000,
+      "block": -12000,
+      "brick": 6000
+    },
+    "roofShape": {
+      "hip": 0,
+      "gable": -4000,
+      "flat": 7000,
+      "flatUsable": 22000
+    },
+    "roofMaterial": {
+      "metal": 0,
+      "soft": 5000,
+      "ceramic": 11000
+    },
+    "windows": {
+      "pvc": 0,
+      "alu": 7000,
+      "panoramic": 16000
+    },
+    "finish": {
+      "standard": 0,
+      "comfort": 45000,
+      "premium": 115000
+    }
+  },
+  "facade": {
+    "plaster": 9000,
+    "tuff": 24000,
+    "tuffBlack": 27000,
+    "tuffYellow": 25000,
+    "basalt": 32000,
+    "travertine": 36000,
+    "brick": 19000,
+    "ventilated": 29000,
+    "wood": 26000,
+    "combined": 22000
+  },
+  "heating": {
+    "gas": 2600000,
+    "floor": 19000,
+    "heatpump": 6800000,
+    "fireplace": 1900000
+  },
+  "interior": {
+    "floorMat": {
+      "parquet": 22000,
+      "laminate": 9000,
+      "porcelain": 16000,
+      "marble": 38000
+    },
+    "wallFinish": {
+      "paintWhite": 0,
+      "paintGreige": 0,
+      "paintSage": 0,
+      "microcement": 9000,
+      "woodPanel": 21000
+    },
+    "stairs": {
+      "straight": 1800000,
+      "lshape": 2600000,
+      "spiral": 3200000
+    },
+    "stairsMat": {
+      "wood": 1,
+      "concreteWood": 1.25,
+      "metalGlass": 1.6
+    },
+    "bathStyle": {
+      "marble": 2400000,
+      "slate": 2100000,
+      "woodConcrete": 1900000
+    }
+  },
+  "rooms": {
+    "extraBathroom": 1300000,
+    "basementPerM2": 210000,
+    "cellar": 2900000,
+    "techRoom": 1100000,
+    "laundry": 1900000,
+    "poolIndoor": 16000000
+  },
+  "systems": {
+    "acPerRoom": 480000,
+    "ventPerM2": 14000,
+    "solar": 4900000,
+    "smart": 2700000,
+    "cctv": 980000,
+    "alarm": 690000,
+    "ev": 790000
+  },
+  "details": {
+    "terrace": 4300000,
+    "chimney": 690000,
+    "slats": 1100000
+  },
+  "land": {
+    "prepPerM2": 2500,
+    "terrain": {
+      "flat": 0,
+      "slope": 0.08,
+      "steep": 0.18
+    },
+    "utilities": {
+      "connected": 0,
+      "partial": 2500000,
+      "none": 6500000
+    }
+  },
+  "garage": {
+    "none": 0,
+    "carport": 2500000,
+    "g1": 7800000,
+    "g2": 11900000,
+    "g3": 16200000,
+    "under": 9800000
+  },
+  "kitchenType": {
+    "open": 4500000,
+    "closed": 8900000,
+    "tonir": 7400000
+  },
+  "gazebo": 3300000,
+  "sauna": 5600000,
+  "kids": {
+    "surface": 900000,
+    "kidsPlayset": 1600000,
+    "kidsSandbox": 350000,
+    "kidsTrampoline": 650000,
+    "kidsHouse": 1200000
+  },
+  "pool": {
+    "size": {
+      "6x3": 9200000,
+      "8x4": 13800000,
+      "10x5": 19500000
+    },
+    "shape": {
+      "rect": 0,
+      "lshape": 3500000,
+      "jacuzzi": 4800000
+    },
+    "poolLight": 600000,
+    "poolHeat": 2300000,
+    "poolCover": 1700000
+  },
+  "water": {
+    "fountain": 1800000,
+    "pond": 3200000,
+    "waterfall": 2600000
+  },
+  "landscapePerM2": {
+    "armenian": 6500,
+    "modern": 5500,
+    "english": 6000,
+    "mediterranean": 6200
+  },
+  "irrigationPerM2": 1800,
+  "fencePerM": {
+    "stoneMetal": 85000,
+    "stone": 120000,
+    "wood": 55000,
+    "picket": 45000,
+    "profile": 30000
+  },
+  "lights": {
+    "lightPath": 950000,
+    "lightFacade": 1100000,
+    "lightTrees": 700000,
+    "lightGarland": 450000
+  }
+}
