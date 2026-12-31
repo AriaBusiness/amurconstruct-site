@@ -40,11 +40,11 @@ export function furnish(root, lay, o) {
     for (const [s, l] of [[-1, '@fabric#b98f5c'], [1, '@fabric#e8e0d0']]) { const p = r(.42, .4, .13, .06, l, s * (len / 2 - .42), .56, -.06); if (p) { p.rotation.x = -.3; p.rotation.y = s * -.25 } }
   })
   const table = (x, z, w, d, look, ry = 0) => inside(x, z, ry, () => { r(w, .045, d, .015, look, 0, .715, 0); for (const a of [-1, 1]) for (const b of [-1, 1]) c(.026, .715, '#2a2d31', a * (w / 2 - .1), 0, b * (d / 2 - .1), dark, 10) })
-  const dining = (x, z, n = 3, ry = 0) => inside(x, z, ry, () => {
+  const dining = (x, z, n = 3, ry = 0, lamps = true) => inside(x, z, ry, () => {
     const w = n * .62 + .25; table(0, 0, w, .92, fine === 2 ? '@marble#efece6' : wood)
     for (let i = 0; i < n; i++) { const u = (i - (n - 1) / 2) * .64; chair(u, -.72, 0); chair(u, .72, Math.PI) }
     c(.09, .2, '#ddd5c4', 0, .76, 0, { rough: .7 }, 18, .07)
-    if (walk) for (let i = 0; i < (n > 2 ? 2 : 1); i++) put('modern_ceiling_lamp_01', n > 2 ? (i - .5) * .9 : 0, 0, 0, 1, 1.62)
+    if (walk && lamps) for (let i = 0; i < (n > 2 ? 2 : 1); i++) put('modern_ceiling_lamp_01', n > 2 ? (i - .5) * .9 : 0, 0, 0, 1, 1.62)
   })
   const doorX = q => q.doorAxis == null ? 0 : (q.doorAxis - lay.left - (q.x + q.w / 2)) * (q.row ? -1 : 1)
 
@@ -72,7 +72,7 @@ export function furnish(root, lay, o) {
         if (a > 4.3 && fine) put('modern_arm_chair_01', -S * (R - .75), w0 + .95, S * 2.3, 1)
         if (a > 3 && !light) put(q.index % 2 ? 'potted_plant_01' : 'potted_plant_02', -S * (R - .42), w0 + .42, q.index, .85)
       } else if (k === 'l') {
-        const big = a > 6.1, tx = l + .02, z0 = big ? -.05 : Math.max(-.1, 0), sx = big ? l + 3.55 : Math.min(R - .62, l + 3.7), len = Math.min(2.5, b * .62)
+        const big = a > 6.1, tx = l + .02, z0 = big ? -.05 : Math.max(-.1, 0), sx = big ? Math.min(l + 3.55, R - 3.05) : Math.min(R - .62, l + 3.7), len = Math.min(2.5, b * .62)
         const fire = opt.fire
         box(.4, .34, Math.min(2.3, b * .55), kt === 1 ? '#34373b' : wood, tx + .2, .08, z0)
         if (fire || fine === 2) { box(.26, 2.94, 2.5 > b * .62 ? b * .62 : 2.5, fine === 2 ? '@marble#efece6' : '@stonewall#57544f', tx + .13, 0, z0); box(.3, .5, 1.15, '#0f0f10', tx + .13, .52, z0, { rough: .5 }); if (fire) { for (let i = 0; i < 9; i++) c(.05, .16 + .1 * ((i * 7) % 3), '#ff9b42', tx + .24, .55, z0 - .42 + i * .105, { emissive: '#ff7a1f', ei: 4 }, 6, .004) } }
@@ -82,7 +82,7 @@ export function furnish(root, lay, o) {
         if (light) box(.6, .34, 1, wood, sx - 1.4, 0, z0); else put('modern_coffee_table_01', sx - 1.45, z0, Math.PI / 2, 1)
         if (b > 3.8 && a > 4.6) put('modern_arm_chair_01', sx - 1.9, w0 + .95, .5, 1)
         lampStand(sx + .05, big ? Math.min(z0 + 1.55, f - .45) : w0 + .45)
-        if (big) { const n = b > 4.4 ? 4 : 3; dining(R - Math.max(1.25, (a - 4.4) / 2), z0, a > 8 ? n : 3, a > 7.8 ? 0 : Math.PI / 2) }
+        if (big) { const n = b > 4.4 ? 4 : 3; dining(R - Math.max(1.25, (a - 4.4) / 2), z0, a > 8 ? n : 3, a > 7.8 ? 0 : Math.PI / 2, a > 8.9) }
         put('potted_plant_01', l + .5, w0 + .5, 1, 1.15); if (a > 5) put('potted_plant_02', R - .45, w0 + .48, 2, 1)
         art(R - .015, 1.62, z0 + (big ? 0 : .2), -Math.PI / 2, 1.3, .86, 1)
         art(Math.abs(dx) > 1.6 ? 0 : dx > 0 ? l + a * .2 : R - a * .2, 1.65, f - .015, Math.PI, .95, .7, 2)

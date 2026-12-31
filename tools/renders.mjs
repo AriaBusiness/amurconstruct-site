@@ -1,5 +1,5 @@
 // Renders the pictures of the house pages from the same 3D models the visitor sees.
-// node tools/renders.mjs [h320 h084 ...] [--force] - existing files are skipped.
+// node tools/renders.mjs [h320 h084 ...] [--force] [--max=2] - existing files are skipped, --max limits one run on computers with little memory.
 import fs from 'node:fs'
 import http from 'node:http'
 import path from 'node:path'
@@ -32,7 +32,7 @@ if (!process.argv.includes('--no-elevations')) for (const h of houses) for (cons
 }
 const shots = [['evening', 'outside', null, true], ['living', 'room', 'l'], ['kitchen', 'room', 'k'], ['bedroom', 'room', 'b'], ['bathroom', 'room', 'h'], ['structure', 'frame']]
 const only = process.argv.slice(2).filter(a => !a.startsWith('--')), force = process.argv.includes('--force')
-const t0 = Date.now(), jobs = houses.filter(h => !only.length || only.includes(h.id)).flatMap(h => shots.map(s => [h.id, ...s])).filter(([id, n]) => force || !fs.existsSync(`public/assets/houses/${id}-${n}.webp`))
+const t0 = Date.now(), jobs = houses.filter(h => !only.length || only.includes(h.id)).flatMap(h => shots.map(s => [h.id, ...s])).filter(([id, n]) => force || !fs.existsSync(`public/assets/houses/${id}-${n}.webp`)).slice(0, +(process.argv.find(a => a.startsWith('--max='))?.slice(6) ?? 999))
 console.log(jobs.length, 'pictures')
 if (jobs.length) {
   process.env.WD ??= '900000'
@@ -43,7 +43,7 @@ if (jobs.length) {
     await p.sleep(400); await p.until('viewer.info.sample>=viewer.info.samples', 30000); await p.sleep(350); await p.until('viewer.info.sample>=viewer.info.samples', 30000)
     if (await p.js(`!!document.querySelector('canvas')?.getContext('webgl2')?.isContextLost()`)) { console.log('graphics context lost, run the tool again'); break }
     const tmp = `.cache/shot.png`; await p.shot(tmp)
-    spawnSync('ffmpeg', ['-v', 'error', '-y', '-i', tmp, '-quality', '78', '-compression_level', '6', `public/assets/houses/${id}-${name}.webp`])
+    spawnSync('ffmpeg', ['-v', 'error', '-y', '-i', tmp, '-quality', '78', '-compression_level', '6', `.cache/${id}-${name}.webp`]); fs.renameSync(`.cache/${id}-${name}.webp`, `public/assets/houses/${id}-${name}.webp`) // whole files only
     console.log(id, name, Math.round((Date.now() - t0) / 1000) + 's')
   }
   if (p.logs.length) console.log([...new Set(p.logs)].slice(0, 5).join('\n'))
