@@ -125,14 +125,14 @@ const flatMaterials={
   plasterWarm:['d5c7b3',.85],plank:['c69d73',.64,'timber'],woodWall:['b38d65',.73,'timber'],wineClay:['8b4c3b',.86]
 }
 Object.assign(mat,flatMaterials)
-function frameBox(g,l,r,z,rear,b,top,mid,apertures=[],record=null,right=[],left=[]){
+function frameBox(g,l,r,z,rear,b,top,mid,apertures=[],record=null,right=[],left=[],blind=false){
  // This is a presentation layer identifying element types, with no sizing or reinforcement schedule.
  const B=g.box.bind(g),w=r-l,d=z-rear,c=(l+r)/2,q=(z+rear)/2
  const cols=[]
  const add=(x,t)=>{if(!cols.some(([a,s])=>Math.abs(a-x)<.13&&Math.abs(s-t)<.13))cols.push([x,t])}
  const clear=(x,ops)=>!ops.some(a=>a.l-.119<x&&x<a.r+.119)
  const rearOps=[]
- if(record&&record.id!=='h186'){
+ if(blind){}else if(record){
    for(let [i] of levelAreas(record).entries()){
     const lay=checkedPlan(record,i)
     for(let room of lay.rooms.filter(t=>!t.row))for(let [ax,sw] of room.openings)rearOps.push({l:ax-sw/2,r:ax+sw/2})
@@ -245,6 +245,28 @@ function roomMesh(h){
  }
  const stool=(x,z)=>{B('oak',x,.457,z,.454,.059,.433);for(let i of [-1,1])for(let j of [-1,1])B('umber',x+.17*i,.222,z+.175*j,.037,.446,.035)}
  g.ceiling=ht
+ // A room that is not a rectangle: floor and ceiling follow its outline, a wall stands on every side.
+ const wingRoom=q=>{
+  const P=q.poly,ring=[...P.slice(2),...P.slice(0,2)],flat=(m,y,up)=>g.face(m,(up?[...ring].reverse():ring).map(([x,z])=>[x,y,z]))
+  const ground=rough?'concrete':floor
+  flat(ground,0,true);flat('baseRC',-.24,false)
+  P.forEach((s,i)=>{const e=P[(i+1)%P.length];g.face('baseRC',[[s[0],-.24,s[1]],[e[0],-.24,e[1]],[e[0],-.001,e[1]],[s[0],-.001,s[1]]])})
+  if(walk){flat(rough?'concrete':'white',ht,false)}
+  divider(q.x,q.x+q.w,wallH,q.z,true,q.doorAxis-layout.left)
+  P.forEach((s,i)=>{
+   if(!i)return
+   const e=P[(i+1)%P.length],len=Math.hypot(e[0]-s[0],e[1]-s[1])
+   L(s[0],0,s[1],Math.atan2(s[1]-e[1],e[0]-s[0]),()=>{
+    if(i!==3){B(wall,len/2,ht/2,0,len+.1,ht,.15);return}
+    const[,gw,lo,hi]=q.turn.glass,c=-(wing.glass[0]+wing.glass[1])/2,a=c-gw/2,b=c+gw/2,cap=Math.min(ht,hi)
+    B(wall,a/2,ht/2,0,a,ht,.16);B(wall,(b+len)/2,ht/2,0,len-b,ht,.16);if(ht>hi)B(wall,c,(ht+hi)/2,0,gw,ht-hi,.16)
+    for(let j=0;j<=5;j++)B('frame',a+gw*j/5,(lo+cap)/2,0,.055,cap-lo,.1)
+    B('frame',c,cap,0,gw,.055,.1);B('frame',c,.02,0,gw,.04,.1)
+    if(walk)B('glass',c,cap/2,0,gw,cap,.03)
+   })
+  })
+  if(walk)for(const[x,z] of [[q.turn.cx-layout.left,q.turn.cz]]){B('white',x,ht-.099,z,.658,.087,.659);B('light',x,ht-.164,z,.52,.044,.522)}
+ }
  A('apartment',()=>L(-w/2,0,-d/2,0,()=>{
   if(!layout.checked&&!layout.customShaft)B('baseRC',w/2,-.129,d/2,w+.169,.227,d+.163)
   if(walk&&!layout.checked&&!layout.customShaft)B(rough?'concrete':'white',w/2,ht,d/2,w,.095,d)
@@ -270,16 +292,23 @@ function roomMesh(h){
      for(let u=x+jump;u<x+a-.05;u+=jump)B('shade',u,.001,zz,.007,.003,b)
      if(jump>.5)for(let v=z+jump;v<z+b;v+=jump)B('shade',xx,.001,v,a,.003,.007)
    }
-   const holes=h.id==='custom'?sideWindows(layout,d).filter(o=>o.room===q.index):[]
-   const outerWall=(wx,o)=>{
-    const a0=z,b0=z+b,l0=o.z-o.w/2,r0=o.z+o.w/2,low=Math.min(ht,o.b),cap=Math.min(ht,o.t)
-    B(wall,wx,ht/2,(a0+l0)/2,.149,ht,l0-a0);B(wall,wx,ht/2,(b0+r0)/2,.149,ht,b0-r0);B(wall,wx,low/2,o.z,.149,low,o.w)
-    if(ht>o.t)B(wall,wx,(ht+o.t)/2,o.z,.149,ht-o.t,o.w)
-    for(const e of [l0+.03,o.z,r0-.03])B('frame',wx,(low+cap)/2,e,.09,cap-low,.05)
-    for(const e of [low,cap])B('frame',wx,e,o.z,.1,.05,o.w)
-    if(walk)B('glass',wx,(low+cap)/2,o.z,.03,cap-low,o.w-.06)
+   const holes=h.id==='custom'?sideWindows(layout,d).filter(o=>o.room===q.index):(q.side||[]).map(([z,w,b,t])=>({side:1,z,w,b,t}))
+   const outerWall=(wx,list,a0=z,b0=z+b)=>{
+    for(const o of [...list].sort((m,n)=>m.z-n.z)){
+     const l0=o.z-o.w/2,r0=o.z+o.w/2,low=Math.min(ht,o.b),cap=Math.min(ht,o.t)
+     B(wall,wx,ht/2,(a0+l0)/2,.149,ht,l0-a0);B(wall,wx,low/2,o.z,.149,low,o.w);a0=r0
+     if(ht>o.t)B(wall,wx,(ht+o.t)/2,o.z,.149,ht-o.t,o.w)
+     if(cap<=low)continue
+     for(const e of [l0+.03,o.z,r0-.03])B('frame',wx,(low+cap)/2,e,.09,cap-low,.05)
+     for(const e of [low,cap])B('frame',wx,e,o.z,.1,.05,o.w)
+     if(walk)B('glass',wx,(low+cap)/2,o.z,.03,cap-low,o.w-.06)
+    }
+    B(wall,wx,ht/2,(a0+b0)/2,.149,ht,b0-a0)
    }
-   if(x<.001){const o=holes.find(t=>t.side<0);if(o)outerWall(0,o);else B(wall,0,ht/2,zz,.149,ht,b+.001)}
+   if(q.poly){wingRoom(q);continue}
+   if(x<.001||q.outer===-1)outerWall(x,holes.filter(t=>t.side<0))
+   // The bedroom wing of the courtyard house stands further out than the entrance beside it.
+   if(h.id==='h186'&&row===1&&k==='b'){const e=rooms.find(t=>t.code==='e');outerWall(x,[],e.z+e.d,z+b)}
    if(layout.twin&&Math.abs(x+layout.left-link09.r)<.001)B(wall,x,ht/2,zz,.121,ht,b+.001)
    if(k==='a'){
      const span=2.64,cap=Math.min(ht,2.32)
@@ -287,7 +316,7 @@ function roomMesh(h){
      if(ht>cap)B('concrete',x+a,(cap+ht)/2,zz,.15,ht-cap,span)
      for(let i=0;i<12;i++)B('steel',x+a,cap*(i+.5)/12,zz,.072,cap/12-.012,span)
      for(let side of [-1,1])B('white',xx,.003,zz+side*1.16,a-.43,.005,.08)
-   }else{const o=holes.find(t=>t.side>0);if(o)outerWall(x+a,o);else B(wall,x+a,ht/2,zz,.121,ht,b+.001)}
+   }else if(holes.some(t=>t.side>0))outerWall(x+a,holes.filter(t=>t.side>0));else B(wall,x+a,ht/2,zz,.121,ht,b+.001)
    if(walk&&!shaft){B('white',xx,ht-.099,zz,.658,.087,.659);B('light',xx,ht-.164,zz,.52,.044,.522)}
    if(row===2){
     if(layout.voidX){

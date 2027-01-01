@@ -23,7 +23,7 @@ export const steps = [
       hint: T("Արժեքը կախված է հողամասից՝ նախապատրաստում, թեքություն, կոմունիկացիաներ, ցանկապատի երկարություն։", "Стоимость зависит от участка: подготовка, уклон, коммуникации, длина забора.", "The cost depends on the plot: preparation, slope, utilities, fence length."),
       showIf: (s) => s.service !== "renovation",
       fields: [
-        { id: "plotArea", type: "number", min: 150, max: 20000, step: 50, unit: "m2",
+        { id: "plotArea", type: "number", min: 150, max: 20000, step: 1, unit: "m2",
           label: T("Հողամասի մակերես", "Площадь участка", "Plot area") },
         { id: "terrain", type: "cards",
           label: T("Ռելիեֆ", "Рельеф", "Terrain"),
@@ -158,6 +158,7 @@ export const steps = [
           { id: "tuff", tex: "tuff", color: "#C98A68", label: T("Վարդագույն տուֆ (երեսպատման)", "Розовый облицовочный туф", "Pink cladding tuff") },
           { id: "tuffBlack", tex: "tuffBlack", color: "#4e4440", label: T("Սև տուֆ", "Чёрный туф", "Black tuff") },
           { id: "tuffYellow", tex: "tuffYellow", color: "#e9cf9c", label: T("Դեղին տուֆ", "Жёлтый туф", "Yellow tuff") },
+          { id: "tuffGrey", tex: "tuffGrey", color: "#c3c1bc", label: T("Մոխրագույն տուֆ", "Серый туф", "Grey tuff") },
           { id: "basalt", tex: "basalt", color: "#55595e", label: T("Բազալտ", "Базальт", "Basalt") },
           { id: "travertine", tex: "travertine", color: "#E6DAC3", label: T("Տրավերտին", "Травертин", "Travertine") },
           { id: "brick", tex: "brick", color: "#9b4a33", label: T("Աղյուս", "Облицовочный кирпич", "Facing brick") },

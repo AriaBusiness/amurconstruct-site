@@ -15,10 +15,10 @@ for (const h of houses) test(`${h.id} ${h.name.en}: facade, frame, rooms, sketch
   const parts = new Set([...frame.groups.values()].map(m => m.material)); for (const p of ['column', 'belt']) assert.ok(parts.has(p), p)
   const beds = [], baths = []
   for (const n of levels(h)) {
-    const q = G.scheme(h, n)
+    const q = G.scheme(h, n), deep = Math.max(q.d, ...(q.outline || []).map(p => p[1]))
     assert.ok(q.rooms.length > 2)
     for (const r of q.rooms) {
-      assert.ok(r.w > .8 && r.d > .8 && r.area > 0, r.code); assert.ok(r.x > -.05 && r.x + r.w < q.w + .05 && r.z > -.05 && r.z + r.d < q.d + .05, `${r.code} outside the floor`)
+      assert.ok(r.w > .8 && r.d > .8 && r.area > 0, r.code); assert.ok(r.x > -.05 && r.x + r.w < q.w + .05 && r.z > -.05 && r.z + r.d < deep + .05, `${r.code} outside the floor`)
       if (r.code === 'b') beds.push(r); if (r.code === 'h') baths.push(r)
       for (const o of q.rooms) if (o.index > r.index) assert.ok(Math.min(o.x + o.w, r.x + r.w) - Math.max(o.x, r.x) < .06 || Math.min(o.z + o.d, r.z + r.d) - Math.max(o.z, r.z) < .06, `${r.code}${r.index} overlaps ${o.code}${o.index}`)
     }

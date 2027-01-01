@@ -51,10 +51,12 @@ export function furnish(root, lay, o) {
   for (const q of lay.rooms) {
     if (o.room != null && q.index !== o.room && !(q.row === 2)) continue
     if (o.room != null && q.row === 2 && q.index !== o.room) continue
-    const a = q.w - .16, b = q.d - .16, l = -a / 2, R = a / 2, w0 = -b / 2, f = b / 2, k = q.code, dx = doorX(q), side = lay.rooms.length && q.x < .01 ? 1 : q.x + q.w > W - .01 ? -1 : (q.index % 2 ? 1 : -1)
+    const a = (q.turn?.w ?? q.w) - .16, b = (q.turn?.d ?? q.d) - .16, l = -a / 2, R = a / 2, w0 = -b / 2, f = b / 2, k = q.code, dx = doorX(q), side = q.x < .01 || q.outer < 0 ? 1 : q.x + q.w > W - .01 ? -1 : (q.index % 2 ? 1 : -1)
     // side: +1 = the right wall is internal (outer wall is on the left) in world x; flip for the front row.
     const S = q.row ? -side : side, wide = q.wide || (q.openings || []).some(t => t[2] < .3 && !t[4])
-    inside(q.x + q.w / 2 - W / 2, q.z + q.d / 2 - D / 2, q.row === 1 ? Math.PI : 0, () => {
+    // A turned wing has its own centre and direction.
+    const [x0, z0, r0] = q.turn ? [q.turn.cx, q.turn.cz - D / 2, Math.PI + q.turn.angle] : [q.x + q.w / 2 - W / 2, q.z + q.d / 2 - D / 2, q.row === 1 ? Math.PI : 0]
+    inside(x0, z0, r0, () => {
       if (k === 'b') {
         const across = a >= 3.35 && b >= 3, bw = a < 2.5 ? 1.2 : 1.6
         const bed = () => {
@@ -72,20 +74,24 @@ export function furnish(root, lay, o) {
         if (a > 4.3 && fine) put('modern_arm_chair_01', -S * (R - .75), w0 + .95, S * 2.3, 1)
         if (a > 3 && !light) put(q.index % 2 ? 'potted_plant_01' : 'potted_plant_02', -S * (R - .42), w0 + .42, q.index, .85)
       } else if (k === 'l') {
-        const big = a > 6.1, tx = l + .02, z0 = big ? -.05 : Math.max(-.1, 0), sx = big ? Math.min(l + 3.55, R - 3.05) : Math.min(R - .62, l + 3.7), len = Math.min(2.5, b * .62)
-        const fire = opt.fire
-        box(.4, .34, Math.min(2.3, b * .55), kt === 1 ? '#34373b' : wood, tx + .2, .08, z0)
-        if (fire || fine === 2) { box(.26, 2.94, 2.5 > b * .62 ? b * .62 : 2.5, fine === 2 ? '@marble#efece6' : '@stonewall#57544f', tx + .13, 0, z0); box(.3, .5, 1.15, '#0f0f10', tx + .13, .52, z0, { rough: .5 }); if (fire) { for (let i = 0; i < 9; i++) c(.05, .16 + .1 * ((i * 7) % 3), '#ff9b42', tx + .24, .55, z0 - .42 + i * .105, { emissive: '#ff7a1f', ei: 4 }, 6, .004) } }
-        box(.045, .74, 1.3, '#0b0c0d', tx + (fire || fine === 2 ? .29 : .05), 1.25, z0, { rough: .34, metal: .2 })
-        r(big ? 3 : 2.6, .012, Math.min(2.5, b * .66), .005, '@fabric' + ['#a8a69f', '#c9bfae', '#d6cbb9'][fine], sx - 1.35, .002, z0)
-        if (fine && !light) put('sofa_02', sx, z0, -Math.PI / 2, 1.22); else sofa(sx, z0, -Math.PI / 2, len)
-        if (light) box(.6, .34, 1, wood, sx - 1.4, 0, z0); else put('modern_coffee_table_01', sx - 1.45, z0, Math.PI / 2, 1)
-        if (b > 3.8 && a > 4.6) put('modern_arm_chair_01', sx - 1.9, w0 + .95, .5, 1)
-        lampStand(sx + .05, big ? Math.min(z0 + 1.55, f - .45) : w0 + .45)
-        if (big) { const n = b > 4.4 ? 4 : 3; dining(R - Math.max(1.25, (a - 4.4) / 2), z0, a > 8 ? n : 3, a > 7.8 ? 0 : Math.PI / 2, a > 8.9) }
-        put('potted_plant_01', l + .5, w0 + .5, 1, 1.15); if (a > 5) put('potted_plant_02', R - .45, w0 + .48, 2, 1)
-        art(R - .015, 1.62, z0 + (big ? 0 : .2), -Math.PI / 2, 1.3, .86, 1)
-        art(Math.abs(dx) > 1.6 ? 0 : dx > 0 ? l + a * .2 : R - a * .2, 1.65, f - .015, Math.PI, .95, .7, 2)
+        // m: the television stands on the other side when the usual wall has a window or is open.
+        const big = a > 6.1, m = q.flip ? -1 : 1, tx = l + .02, z0 = big ? -.05 : Math.max(-.1, 0), sx = big ? Math.min(l + 3.55, R - 3.05) : Math.min(R - .62, l + 3.7), len = Math.min(2.5, b * .62)
+        const fire = opt.fire, span = Math.min(2.5, b * .62)
+        box(.4, .34, Math.min(2.3, b * .55), kt === 1 ? '#34373b' : wood, m * (tx + .2), .08, z0)
+        if (fire || fine === 2) { box(.26, 2.94, span, fine === 2 ? '@marble#efece6' : '@stonewall#57544f', m * (tx + .13), 0, z0); box(.3, .5, 1.15, '#0f0f10', m * (tx + .13), .52, z0, { rough: .5 }); if (fire) { for (let i = 0; i < 9; i++) c(.05, .16 + .1 * ((i * 7) % 3), '#ff9b42', m * (tx + .24), .55, z0 - .42 + i * .105, { emissive: '#ff7a1f', ei: 4 }, 6, .004) } }
+        box(.045, .74, 1.3, '#0b0c0d', m * (tx + (fire || fine === 2 ? .29 : .05)), 1.25, z0, { rough: .34, metal: .2 })
+        r(big ? 3 : 2.6, .012, Math.min(2.5, b * .66), .005, '@fabric' + ['#a8a69f', '#c9bfae', '#d6cbb9'][fine], m * (sx - 1.35), .002, z0)
+        if (fine && !light) put('sofa_02', m * sx, z0, m * -Math.PI / 2, 1.22); else sofa(m * sx, z0, m * -Math.PI / 2, len)
+        if (light) box(.6, .34, 1, wood, m * (sx - 1.4), 0, z0); else put('modern_coffee_table_01', m * (sx - 1.45), z0, Math.PI / 2, 1)
+        if (b > 3.8 && a > 4.6) put('modern_arm_chair_01', m * (sx - 1.9), w0 + .95, m * .5, 1)
+        lampStand(m * (sx + .05), big ? Math.min(z0 + 1.55, f - .45) : w0 + .45)
+        if (big) { const n = b > 4.4 ? 4 : 3; dining(m * (R - Math.max(1.25, (a - 4.4) / 2)), z0, a > 8 ? n : 3, a > 7.8 ? 0 : Math.PI / 2, a > 8.9) }
+        put('potted_plant_01', m * (l + .5), w0 + .5, 1, 1.15); if (a > 5) put('potted_plant_02', m * (R - .45), w0 + .48, 2, 1)
+        // The turned wing is open towards the hallway, so there is no wall for these two pictures.
+        if (!q.turn) {
+          if (!q.side) art(m * (R - .015), 1.62, z0 + (big ? 0 : .2), m * -Math.PI / 2, 1.3, .86, 1)
+          art(Math.abs(dx) > 1.6 ? 0 : dx > 0 ? l + a * .2 : R - a * .2, 1.65, f - .015, Math.PI, .95, .7, 2)
+        }
       } else if (k === 'k') {
         // Units along the inner side wall, tall column by the door.
         const x = S * (R - .31), n = Math.max(3, Math.floor((b - .75) / .6)), L = n * .6, z1 = w0 + .06, zc = z1 + L / 2, fx = x - S * .305
