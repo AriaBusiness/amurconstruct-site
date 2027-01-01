@@ -42,7 +42,7 @@ if (jobs.length) {
     if (!await p.js(`open3(${JSON.stringify(id)},'${mode}',${JSON.stringify(code ?? null)},${!!evening})`)) { console.log('no room', id, name); continue }
     await p.sleep(400); await p.until('viewer.info.sample>=viewer.info.samples', 30000); await p.sleep(350); await p.until('viewer.info.sample>=viewer.info.samples', 30000)
     if (await p.js(`!!document.querySelector('canvas')?.getContext('webgl2')?.isContextLost()`)) { console.log('graphics context lost, run the tool again'); break }
-    const tmp = `.cache/shot.png`; await p.shot(tmp)
+    const tmp = `.cache/shot-${process.pid}.png`; await p.shot(tmp)
     spawnSync('ffmpeg', ['-v', 'error', '-y', '-i', tmp, '-quality', '78', '-compression_level', '6', `.cache/${id}-${name}.webp`]); fs.renameSync(`.cache/${id}-${name}.webp`, `public/assets/houses/${id}-${name}.webp`) // whole files only
     console.log(id, name, Math.round((Date.now() - t0) / 1000) + 's')
   }

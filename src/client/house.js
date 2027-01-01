@@ -43,6 +43,8 @@ function sync() {
   for (const b of $$('[data-stone]')) b.setAttribute('aria-pressed', b.dataset.stone === s.stone)
   for (const b of $$('[data-roof]')) b.setAttribute('aria-pressed', b.dataset.roof === s.roof)
   $('#wholeFloor').hidden = s.room == null; $('#roomNote').textContent = t(s.pack === 'shell' ? 'shellRooms' : 'furnitureNote'); $('#furniture').disabled = s.pack === 'shell'
+  // The designer starts from what is chosen here.
+  const link = $('#customise'), q = new URLSearchParams({ project: slug }); if (s.pack === 'shell') q.set('service', 'shell'); if (s.stone !== house.stone) q.set('stone', s.stone); if (s.roof !== 'graphite') q.set('roof', s.roof); link.search = q
   const a = $('[data-stone][aria-pressed=true]'), b = $('[data-roof][aria-pressed=true]'); if (a) $('[data-stonename]').textContent = a.title; if (b) $('[data-roofname]').textContent = b.title
 }
 const mobileUp = () => { if (matchMedia('(max-width:760px)').matches && stageBox.getBoundingClientRect().top < 0) studio.scrollIntoView({ behavior: 'smooth', block: 'start' }) }
@@ -72,6 +74,7 @@ const place = v => { v = Math.max(3, Math.min(97, v)); stageBox.style.setPropert
 range.addEventListener('pointerdown', e => { range.setPointerCapture(e.pointerId); const mv = q => { const r = stageBox.getBoundingClientRect(); place((q.clientX - r.left) / r.width * 100) }; range.addEventListener('pointermove', mv); range.addEventListener('lostpointercapture', () => range.removeEventListener('pointermove', mv), { once: true }) })
 range.addEventListener('keydown', e => { const k = { ArrowLeft: -4, ArrowRight: 4 }[e.key]; if (k) { e.preventDefault(); place(+range.getAttribute('aria-valuenow') + k) } })
 
+$('#customise').addEventListener('click', () => { try { sessionStorage.removeItem('amur:link') } catch { /* private mode */ } })
 setAttachment(() => { const P = $$('[data-pack] b').map(b => money(+b.dataset.amd)); return { title: name, text: `Проект: ${house.name.ru} (№ ${house.no})\nКомплектация: ${s.pack === 'shell' ? 'черновой' : 'под ключ'}\nПримерные цены: под ключ ${P[0]}, черновой ${P[1]}\nКамень: ${s.stone}` } })
 wireForms()
 const first = location.hash.slice(1); if (['3d', 'interior', 'plan', 'structure'].includes(first)) go(first); else sync()

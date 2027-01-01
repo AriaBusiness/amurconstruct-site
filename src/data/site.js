@@ -8,8 +8,8 @@ export const site = {
   locality: { hy: 'Երևան', ru: 'Ереван', en: 'Yerevan' },
   // Requests are delivered by web3forms.com; this access key is public by design.
   form: { endpoint: 'https://api.web3forms.com/submit', key: 'd6b6135d-1cc7-4e06-9459-163c5212033f', emailLang: 'ru' },
-  // Official home pages until the company has its own accounts. An empty value hides the icon.
-  social: { instagram: 'https://www.instagram.com/', tiktok: 'https://www.tiktok.com/', youtube: 'https://www.youtube.com/', facebook: 'https://www.facebook.com/' },
+  // Addresses of the company's own pages. An empty value hides the icon.
+  social: { instagram: '', tiktok: '', youtube: '', facebook: '' },
   // Shown in the published search markup only when the company confirms the exact address.
   streetAddress: null
 }

@@ -1,6 +1,6 @@
 // Floor sketches as SVG and front/side elevations as pixels. Everything is drawn from the same
 // room schedule and geometry as the 3D model, so sketch, model and room list cannot disagree.
-import { scheme, house, levelAreas, initialSurvey, link09, courtPoint, courtAngle, floorRise } from '#geometry'
+import { scheme, house, levelAreas, initialSurvey, link09, courtPoint, courtAngle, floorRise, sideWindows } from '#geometry'
 import { num } from './i18n.js'
 
 const T = (hy, ru, en) => ({ hy, ru, en })
@@ -12,6 +12,7 @@ export const roomNames = {
 const W = {
   basement: T('Նկուղ', 'Подвал', 'Basement'), f1: T('1-ին հարկ', '1 этаж', 'Ground floor'), f2: T('2-րդ հարկ', '2 этаж', 'Upper floor'), loft: T('Մանսարդ', 'Мансарда', 'Loft'),
   m: T('մ', 'м', 'm'), m2: T('մ²', 'м²', 'm²'), pending: T('Մակերեսը ճշտվում է', 'Площадь уточняется', 'Area to be confirmed'), void: T('Երկլույս', 'Второй свет', 'Open to below'),
+  below: T('Ստորին տանիք', 'Крыша ниже', 'Roof below'),
   outline: T('Շրջված թևի եզրագիծ', 'Контур повёрнутого крыла', 'Outline of the angled wing')
 }
 export const levelName = (h, n, lang) => (n < 0 ? W.basement : n === 0 ? W.f1 : h.form === 'attic' ? W.loft : W.f2)[lang]
@@ -21,14 +22,18 @@ const two = n => String(n).padStart(2, '0')
 
 // o: { pending: area is not published, active: room index, title: visible heading }
 export function floorSVG(h, level, lang, o = {}) {
-  const q = scheme(h, level), f = v => num(v, lang), m2 = W.m2[lang], VW = 900, VH = 590, k = Math.min(770 / q.w, 440 / q.d), u = q.w * k, v = q.d * k, l = (VW - u) / 2 + 12, t = 84 + (440 - v) / 2
+  const q = scheme(h, level), f = v => num(v, lang), m2 = W.m2[lang], ring = q.outline || [[0, 0], [q.w, 0], [q.w, q.d], [0, q.d]]
+  // Extent of the outer walls. Most floors are a rectangle, a turned wing reaches further.
+  const [x0, x1, z0, z1] = [0, 1].flatMap(i => [Math.min(...ring.map(p => p[i])), Math.max(...ring.map(p => p[i]))]), VW = 900, tall = (z1 - z0) / (x1 - x0) > .8 ? 180 : 0, VH = 590 + tall
+  const k = Math.min(770 / (x1 - x0), (440 + tall) / (z1 - z0)), u = (x1 - x0) * k, v = (z1 - z0) * k, l = (VW - u) / 2 + 12 - x0 * k, t = 84 + (440 + tall - v) / 2 - z0 * k
   const text = (x, y, s, size = 14, extra = '') => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${size}" ${extra}>${s}</text>`
   const rect = (x, y, w, d, c) => `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${d.toFixed(1)}" class="${c}"/>`
   const path = (d, c, s) => `<path d="${d}" class="${c}"${s ? ` stroke-width="${s}"` : ''}/>`
-  let out = ''
+  const outline = ring.map(([x, z]) => `${(l + x * k).toFixed(1)},${(t + z * k).toFixed(1)}`).join(' ')
+  let out = '', gaps = '', doors = ''
   for (const r of q.rooms) {
-    const x = l + r.x * k, y = t + r.z * k, w = r.w * k, d = r.d * k, cx = x + w / 2, cy = y + d / 2, front = r.row === 1, edge = front ? y + d : y, door = front ? y : y + d, c = r.code, name = roomTitle(r, lang)
-    let s = rect(x, y, w, d, 'pr pr-' + c)
+    const x = l + r.x * k, y = t + r.z * k, w = r.w * k, d = r.d * k, turn = r.turn, cx = turn ? l + (turn.cx - q.left) * k : x + w / 2, cy = turn ? t + turn.cz * k : y + d / 2, front = r.row === 1, edge = front ? y + d : y, door = front ? y : y + d, c = r.code, name = roomTitle(r, lang)
+    let s = r.poly ? `<polygon points="${r.poly.map(([a, b]) => `${(l + a * k).toFixed(1)},${(t + b * k).toFixed(1)}`).join(' ')}" class="pr pr-${c}"/>` : rect(x, y, w, d, 'pr pr-' + c)
     const wallY = (dep, gap = 5) => front ? y + d - gap - dep : y + gap
     if (c === 'b') {
       const bw = Math.min(w * .62, k * 1.65), bd = Math.min(d * .66, k * 2.1), by = wallY(bd, 7)
@@ -61,6 +66,14 @@ export function floorSVG(h, level, lang, o = {}) {
           s += path(`M${x + .61 * k} ${base - 2}V${top - .48 * k}H${x + w - .61 * k}V${base - 3}l-3 -5m3 5 3 -5`, 'ps')
         }
       } else for (let j = 1; j < 12; j++) s += path(`M${x + 7} ${y + d * j / 12}h${w - 14}`, 'pl')
+    } else if (turn) {
+      // Furniture of the turned wing, drawn along its own walls: the glass is at the lower edge.
+      const tw = turn.w * k, td = turn.d * k, [gx, gw] = turn.glass
+      let g = rect(-tw / 2 + 8, -k, k * .45, 2 * k, 'pf') + rect(-tw / 2 + 2.7 * k, -1.15 * k, .9 * k, 2.3 * k, 'pf') + rect(-tw / 2 + 1.55 * k, -.5 * k, .6 * k, k, 'pf') + rect(tw * .12, .2 * k, 1.9 * k, .9 * k, 'pf')
+      for (const i of [0, 1, 2]) for (const a2 of [0, 1]) g += rect(tw * .12 + k * (.14 + i * .6), a2 ? 1.17 * k : -.17 * k, k * .4, k * .3, 'pf')
+      const win = (gx - gw / 2) * k
+      s += `<g transform="translate(${cx.toFixed(1)} ${cy.toFixed(1)}) rotate(${(-turn.angle * 180 / Math.PI).toFixed(2)})">${g}</g>`
+      gaps += `<g transform="translate(${cx.toFixed(1)} ${cy.toFixed(1)}) rotate(${(-turn.angle * 180 / Math.PI).toFixed(2)})">${path(`M${win.toFixed(1)} ${(td / 2).toFixed(1)}h${(gw * k).toFixed(1)}`, 'pwin0') + path(`M${win.toFixed(1)} ${(td / 2).toFixed(1)}h${(gw * k).toFixed(1)}`, 'pwin')}</g>`
     } else if (c === 'l') {
       const sw = Math.min(w * .5, 2.5 * k), sd = Math.min(.9 * k, d * .24)
       s += rect(x + 8, cy - sw * .42, sd, Math.min(sw, d * .7), 'pf') + rect(x + 18 + sd, cy - .5 * k * .6, k * .62, k, 'pf')
@@ -70,8 +83,9 @@ export function floorSVG(h, level, lang, o = {}) {
     else if (c === 'c') for (let j = 0; j < 3; j++) s += rect(x + 6 + j * (w - 12) / 3, wallY(k * .35), (w - 18) / 3, k * .35, 'pf')
     else if (c === 'g') s += rect(x + 5, y + 8, k * .42, d - 16, 'pf') + rect(x + w - 5 - k * .42, y + 8, k * .42, d - 16, 'pf')
     if (r.row !== 2) {
-      const dc = r.doorAxis == null ? cx : l + (r.doorAxis - q.left) * k, gap = r.gap ? r.gap * k : Math.min(k * .874, w * .528), sg = front ? 1 : -1
-      s += path(`M${dc - gap / 2} ${door}h${gap}`, 'pgap pr-' + c)
+      const dc = r.doorAxis == null ? x + w / 2 : l + (r.doorAxis - q.left) * k, gap = r.gap ? r.gap * k : Math.min(k * .874, w * .528), sg = front ? 1 : -1
+      // Door openings are drawn after all rooms, otherwise the outline of the hallway closes them.
+      doors += path(`M${(dc - gap / 2).toFixed(1)} ${door.toFixed(1)}h${gap.toFixed(1)}`, 'pgap pr-' + c)
       if (c !== 's') s += path(`M${dc - gap / 2} ${door}v${gap * sg}a${gap} ${gap} 0 0 ${front ? 0 : 1} ${gap} ${-gap * sg}`, 'pl')
       if (r.openings) for (const [axis, span, , , isDoor] of r.openings) {
         const x0 = l + (axis - q.left - span / 2) * k
@@ -80,7 +94,7 @@ export function floorSVG(h, level, lang, o = {}) {
       } else if (w * r.span > .01) s += path(`M${cx - w * r.span / 2} ${edge}h${w * r.span}`, 'pwin0') + path(`M${cx - w * r.span / 2} ${edge}h${w * r.span}`, c === 'e' ? 'pdoor' : 'pwin')
     }
     // Label: number, name and area where they fit, otherwise the number only (the list has the rest).
-    const chars = name.length * 7.2, full = w > chars + 12 && d > 66 && c !== 'v', area = o.pending ? '' : `${f(r.area)} ${m2}`
+    const chars = name.length * 7.2, full = w > chars + 12 && (turn ? turn.d * k : d) > 66 && c !== 'v', area = o.pending ? '' : `${f(r.area)} ${m2}`
     s += full ? `<g class="ptag"><rect x="${cx - chars / 2 - 8}" y="${cy - 19}" width="${chars + 16}" height="39" rx="7"/>${text(cx, cy + (area ? -2 : 5), name, 13)}${text(cx, cy + 14, area, 12, 'class="pa"')}</g>` : `<circle cx="${cx}" cy="${cy}" r="11" class="pn"/>${text(cx, cy + 4, r.index + 1, 11, 'class="pnt"')}`
     out += `<g class="proom${o.active === r.index ? ' on' : ''}" data-room="${r.index}"><title>${two(r.index + 1)} · ${name}${area && ' · ' + area}</title>${s}</g>`
   }
@@ -94,15 +108,20 @@ export function floorSVG(h, level, lang, o = {}) {
     const [a, b, c, e, top] = initialSurvey.h214.peaks[0], H = initialSurvey.h214.grade + q.stair.rise, g = (H + 2.18 - e) / (top - e)
     for (const [p, r] of [[a, a + (c - a) * g], [b + (c - b) * g, b]]) out += rect(l + (p - q.left) * k, t, (r - p) * k, v, 'plow')
   }
+  if (q.twin) for (const [a, b] of [[0, q.depth1], [q.depth1 + q.mid, q.d]]) { const [X0, X1] = [ring[1][0], ring[4][0]]; out += `<rect x="${l + X0 * k}" y="${t + a * k}" width="${(X1 - X0) * k}" height="${(b - a) * k}" class="pbelow"/>` + text(l + (X0 + X1) / 2 * k, t + (a + b) / 2 * k + 5, W.below[lang], 13, 'class="pa"') }
   // Interior partitions of adjoining rooms share one line, the outer walls are drawn last.
-  out += rect(l, t, u, v, 'pwall').replace('/>', ' pointer-events="none"/>')
+  out += `<g pointer-events="none">${doors}</g><polygon points="${outline}" class="pwall" pointer-events="none"/>`
+  // Windows of the side walls, the same list as in the model.
+  const sides = (q.sideGlass || []).map(([z, w]) => [q.w, z, w]).concat(h.id === 'custom' ? sideWindows(q, q.d).map(o => [o.side < 0 ? 0 : q.w, o.z, o.w]) : [])
+  for (const [x, z, w] of sides) { const at = `M${(l + x * k).toFixed(1)} ${(t + (z - w / 2) * k).toFixed(1)}v${(w * k).toFixed(1)}`; gaps += path(at, 'pwin0') + path(at, 'pwin') }
   const reopen = q.rooms.filter(r => r.row !== 2).map(r => { const x = l + r.x * k, w = r.w * k, edge = r.row === 1 ? t + (r.z + r.d) * k : t + r.z * k; return r.openings ? r.openings.map(([a, s, , , dr]) => path(`M${l + (a - q.left - s / 2) * k} ${edge}h${s * k}`, 'pwin0') + path(`M${l + (a - q.left - s / 2) * k} ${edge}h${s * k}`, dr ? 'pdoor' : 'pwin')).join('') : r.span > .01 ? path(`M${x + w / 2 - w * r.span / 2} ${edge}h${w * r.span}`, 'pwin0') + path(`M${x + w / 2 - w * r.span / 2} ${edge}h${w * r.span}`, r.code === 'e' ? 'pdoor' : 'pwin') : '' }).join('')
-  out += `<g pointer-events="none">${reopen}</g>`
+  out += `<g pointer-events="none">${reopen}${gaps}</g>`
   const label = levelName(h, level, lang) + (o.pending ? ' · ' + W.pending[lang] : ` · ${f(q.A)} ${m2}`)
-  const dims = path(`M${l} ${t - 10}v-22m0 8h${u}m0 -8v22M${l - 10} ${t}h-22m8 0v${v}m-8 0h22`, 'pdim') + text(l + u / 2, t - 31, `${f(q.w)} ${W.m[lang]}`, 14) + `<g transform="translate(${l - 31} ${t + v / 2}) rotate(-90)">${text(0, 0, `${f(q.d)} ${W.m[lang]}`, 14)}</g>`
+  const L = l + x0 * k, top = t + z0 * k, size = n => f(Math.round(n * 10) / 10)
+  const dims = path(`M${L} ${top - 10}v-22m0 8h${u}m0 -8v22M${L - 10} ${top}h-22m8 0v${v}m-8 0h22`, 'pdim') + text(L + u / 2, top - 31, `${q.outline ? size(x1 - x0) : f(q.w)} ${W.m[lang]}`, 14) + `<g transform="translate(${L - 31} ${top + v / 2}) rotate(-90)">${text(0, 0, `${q.outline ? size(z1 - z0) : f(q.d)} ${W.m[lang]}`, 14)}</g>`
   return `<svg class="plan" viewBox="0 0 ${VW} ${VH}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${label}">${text(VW / 2, 26, label, 17, 'class="ph"')}${dims}${out}</svg>`
 }
-// h186: the living wing is turned towards the garden, the plan of zones cannot show it.
+// h186: dimensions and angle of the living wing, which is turned towards the garden.
 export function courtSVG(lang) {
   const p = ([x, z]) => [Math.round((410 + 23 * x) * 100) / 100, Math.round((298 + 23 * z) * 100) / 100], pt = courtPoint, t = (hy, ru, en) => T(hy, ru, en)[lang]
   const poly = (xy, c) => `<polygon class="${c}" points="${xy.map(q => p(q).join(',')).join(' ')}"/>`, line = (a, b, c) => `<path d="M${p(a).join(' ')}L${p(b).join(' ')}" class="${c}"/>`, text = (x, y, s, z = 15) => `<text x="${x}" y="${y}" font-size="${z}">${s}</text>`

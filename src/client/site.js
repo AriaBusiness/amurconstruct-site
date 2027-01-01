@@ -27,8 +27,9 @@ if (box && $('[data-sort]')) {
   const num = (c, k) => +c.dataset[k] || 0
   const sorts = { small: (a, b) => (num(a, 'area') || 1e4) - (num(b, 'area') || 1e4), large: (a, b) => num(b, 'area') - num(a, 'area'), cheap: (a, b) => num(a, 'price') - num(b, 'price'), costly: (a, b) => num(b, 'price') - num(a, 'price') }
   function apply(save) {
-    const [lo, hi] = f.area.split('-'); let n = 0
-    for (const c of cards) { const a = num(c, 'area'), ok = (!f.tier || c.dataset.tier === f.tier) && (!f.form || c.dataset.form === f.form) && (!f.beds || c.dataset.beds === f.beds) && (!f.area || a && a >= +lo && (!hi || a <= +hi)); c.hidden = !ok; n += ok }
+    const [lo, hi] = f.area.split('-'); let n = 0, open = 0
+    for (const c of cards) { const a = num(c, 'area'), rest = (!f.tier || c.dataset.tier === f.tier) && (!f.form || c.dataset.form === f.form) && (!f.beds || c.dataset.beds === f.beds), ok = rest && (!f.area || a && a >= +lo && (!hi || a <= +hi)); c.hidden = !ok; n += ok; open += rest && f.area && !a ? 1 : 0 }
+    const note = $('[data-pendingnote]'); note.hidden = !open; note.textContent = open ? t('pendingHidden').replace('{n}', open) : ''
     box.append(...(sorts[f.sort] ? [...cards].sort(sorts[f.sort]) : cards))
     $('[data-count]').textContent = n; $('[data-empty]').hidden = n > 0
     for (const b of $$('[data-tier][type=button]')) b.setAttribute('aria-pressed', b.dataset.tier === f.tier)

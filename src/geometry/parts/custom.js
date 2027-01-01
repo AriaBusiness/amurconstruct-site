@@ -1,7 +1,7 @@
  // Designer house. Openings come from the same room plan as the interior and the floor sketch,
  // so a window outside is always the window of that room inside.
  function buildCustom(){
-  const stoneLook=['tuff','tuffBlack','tuffYellow','basalt','travertine','brick'].includes(p.finish)
+  const stoneLook=['tuff','tuffBlack','tuffYellow','tuffGrey','basalt','travertine','brick'].includes(p.finish)
   const trim='trim'
   const combined=p.finish==='combined',panorama=p.windows==='panoramic'||p.pano
   const span=high-Y

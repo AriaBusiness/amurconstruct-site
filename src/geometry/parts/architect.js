@@ -98,7 +98,8 @@ function buildCatalogue(){
  function mass(l,r,z,top,m,openings=[],opt={}){
    const {rear=-D,low=y0,plinth='basalt',floor=0,right=[],left=[],roof=0,open=false}=opt
    const w=r-l,d=z-rear,cx=(l+r)/2
-   if(p.scene==='frame')frameBox(g,l,r,z,rear,low,top,floor,openings,p,right,left)
+   if(right)(g.right||=[]).push(...right)
+   if(p.scene==='frame')frameBox(g,l,r,z,rear,low,top,floor,openings,p,right,left,opt.blind)
    if(low===y0)A('foundation',()=>boxZ(plinth,l+.012,r-.012,0,low,rear+.012,z-.012))
    wall(l,r,z,low,top,m,openings)
    A('interior',()=>{
@@ -141,24 +142,15 @@ function buildCatalogue(){
      })
     }
     if(opt.back!==false)L(cx,0,rear,Math.PI,()=>{
-      let holes=[]
-      for(let j of [low,...(floor?[floor]:[])]){
-       const span=floor&&j===low?floor:top
-       if(span-j<2.45||w<2.02)continue
-       for(let k of (w>6?[-.246,.246]:[0])){
-        let dx=Math.min(.885,w*.29)
-        holes.push(win(k*w-dx,k*w+dx,j+.79,j+2.36,null,2))
-       }
-      }
-      if(id!=='h186'){
-       holes=[]
-       for(const level of [0,1]){
+      const holes=[]
+      {
+       for(const level of opt.blind?[]:p.form==='attic'?[0]:[0,1]){
         const sy=y0+(level?floorRise[id]||0:0)
         if(sy<low-.005||sy+2.18>top||level&&!floorRise[id])continue
         const q=checkedPlan(p,level)
         for(const room of q.rooms.filter(o=>o.row===0))for(let [axis,span,b,t] of room.openings){
          const x=cx-axis
-         if(x-span/2>-w/2+.085&&x+span/2<w/2-.085)holes.push(win(x-span/2,x+span/2,sy+b,sy+t,null,2))
+         if(x-span/2>-w/2+.085&&x+span/2<w/2-.085){holes.push(win(x-span/2,x+span/2,sy+b,sy+t,null,2));(g.rear||=[]).push([level,axis])}
         }
        }
       }

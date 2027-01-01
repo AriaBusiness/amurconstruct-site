@@ -382,13 +382,15 @@ float dd=length(vP.xz-vec2(0.,${cz.toFixed(2)}));diffuseColor.a=1.-smoothstep(${
       let aimAt = hall ? Math.PI / 2 : q.row === 1 ? 0 : Math.PI
       // Start in a corner by the door and look across the furniture towards the window.
       if (!hall && q.code !== 's' && !bare && q.w > 1.7) {
-        const A = q.w - .16, B = q.d - .16, R = A / 2, inner = q.x < .01 ? 1 : q.x + q.w > w - .01 ? -1 : q.index % 2 ? 1 : -1, S = q.row ? -inner : inner, t = q.code === 'l' ? -1 : S
+        const A = (q.turn?.w ?? q.w) - .16, B = (q.turn?.d ?? q.d) - .16, R = A / 2, flip = q.flip ? -1 : 1, inner = q.x < .01 || q.outer < 0 ? 1 : q.x + q.w > w - .01 ? -1 : q.index % 2 ? 1 : -1, S = q.row ? -inner : inner, t = q.code === 'l' ? -1 : S
         const gap = { b: A > 3.6 && B >= 3 ? 1.15 : .7, o: .85, e: .6, w: R, t: R }[q.code] ?? .55
-        const ex = q.code === 'l' ? Math.min(R - .6, 6.4 - R) : -t * Math.max(0, R - gap), tx = q.code === 'l' ? -R + Math.min(1.7, A * .35) : t * R * (q.code === 'b' || q.code === 'w' ? .35 : q.code === 'e' ? 0 : .62)
+        const ex = q.code === 'l' ? flip * Math.min(R - .6, 6.4 - R) : -t * Math.max(0, R - gap), tx = q.code === 'l' ? flip * (-R + Math.min(1.7, A * .35)) : t * R * (q.code === 'b' || q.code === 'w' ? .35 : q.code === 'e' ? 0 : .62)
         const dx = tx - ex, turn = Math.min(.8, Math.atan2(Math.abs(dx), B * .74)), sign = q.row === 1 ? -1 : 1
         eye.x = q.x + q.w / 2 - w / 2 + sign * ex; aimAt -= Math.sign(dx) * turn
+        if (q.turn) { const p = V3(ex, 1.5, B * .4).applyAxisAngle(V3(0, 1, 0), Math.PI + q.turn.angle); eye.set(q.turn.cx + p.x, 1.5, q.turn.cz - d / 2 + p.z); aimAt += q.turn.angle }
       }
       const box3 = new THREE.Box3(V3(q.x - w / 2, 0, q.z - d / 2), V3(q.x + q.w - w / 2, clear, q.z + q.d - d / 2))
+      if (q.poly) for (const [x, z] of q.poly) box3.expandByPoint(V3(x - w / 2, 1, z - d / 2))
       const holes = []
       const side = q.row === 1 ? 1 : -1
       if (q.row !== 2) {
@@ -396,14 +398,17 @@ float dd=length(vP.xz-vec2(0.,${cz.toFixed(2)}));diffuseColor.a=1.-smoothstep(${
         if (q.openings) for (const [axis, span, b, t] of q.openings) holes.push({ x: axis - lay.left - w / 2, y: (b + t) / 2, z, w: span, h: t - b, nx: 0, nz: side })
         else if (q.span > .02) { const b = q.code === 'e' ? .2 : q.wide ? .08 : q.code === 'h' ? 1.4 : .75; holes.push({ x: q.x + q.w / 2 - w / 2, y: (b + 2.4) / 2, z, w: q.w * q.span, h: 2.4 - b, nx: 0, nz: side }) }
         for (const o2 of G.sideWindows && h.id === 'custom' ? G.sideWindows(lay, lay.d) : []) if (o2.room === q.index) holes.push({ x: (o2.side < 0 ? 0 : w) - w / 2, y: 1.6, z: o2.z - d / 2, w: o2.w, h: 1.6, nx: o2.side, nz: 0 })
+        if (q.turn) { const [gx, gw, b, t] = q.turn.glass, [x, z2] = q.turn.at; holes.push({ x: x - lay.left - w / 2, y: (b + t) / 2, z: z2 + d / 2, w: gw, h: t - b, nx: Math.sin(q.turn.angle), nz: Math.cos(q.turn.angle) }) }
       }
+      for (const [z, span, b, t] of q.side || []) holes.push({ x: w / 2, y: (b + Math.min(t, clear)) / 2, z: z - d / 2, w: span, h: Math.min(t, clear) - b, nx: 1, nz: 0 })
       if (hall) for (const x of [-1, 1]) holes.push({ x: x * (q.w / 2 - .6) + q.x + q.w / 2 - w / 2, y: 1.6, z: (q.z + q.d / 2) - d / 2, w: .5, h: 1, nx: 0, nz: .01 })
       vplPlan = { windows: holes, lamp: V3(q.x + q.w / 2 - w / 2, clear - .2, q.z + q.d / 2 - d / 2), box: box3 }
       const hole = holes[0], sun3 = V3(-.42, .52, side * .78).normalize()
       rig = { eye, home: [aimAt, drop && stair ? -.5 : stair || hall ? -.045 : -.13, 1], limit: [-1.2, 1.2], reach: Math.max(w, d) * .75 + 2, centre: V3(0, 1, 0), sun: hole ? sun3 : null, room: true }
     } else {
-      studioFloor(-.26, Math.max(lay.w, lay.d))
-      rig = { target: V3(0, .3, 0), fitW: lay.w * 1.12 + 1, fitH: lay.d * .98 + 1.6, deep: lay.d * .28, reach: Math.max(lay.w, lay.d) * .72 + 2, centre: V3(), home: [.34, .98, 1], limit: [.2, 1.52], far: .6 }
+      const zs = (lay.outline || [[0, 0], [0, lay.d]]).map(p => p[1]), deep = Math.max(...zs) - Math.min(...zs), mid = (Math.max(...zs) + Math.min(...zs) - lay.d) / 2
+      studioFloor(-.26, Math.max(lay.w, deep))
+      rig = { target: V3(0, .3, mid), fitW: lay.w * 1.12 + 1, fitH: deep * .98 + 1.6, deep: deep * .28, reach: Math.max(lay.w, deep) * .72 + 2, centre: V3(), home: [.34, .98, 1], limit: [.2, 1.52], far: .6 }
     }
   }
   // --- Controls ------------------------------------------------------------------------------

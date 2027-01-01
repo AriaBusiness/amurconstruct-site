@@ -26,7 +26,13 @@ function pitched(l,r,z,y,peak,m,options={}){
   R('frame',[ridge,peak+.005,z+front],[ridge,peak+.005,rear-.258],.042)
  })
  const tip=peak-.084
- A('facade',()=>F(m,[[l,y,rear],[r,y,rear],[ridge,tip,rear]]))
+ const holes=[]
+ if(p.form==='attic'){
+  const sy=y0+floorRise[id]
+  for(const room of checkedPlan(p,1).rooms)if(room.row===0)for(const[axis,span,b,t] of room.openings)if(axis>l&&axis<r){holes.push(win(-axis-span/2,-axis+span/2,sy+b,sy+t,null,2));(g.rear||=[]).push([1,axis])}
+ }
+ // Seen from behind, x runs the other way.
+ L(0,0,rear,Math.PI,()=>gableWall(-r,-l,y,-ridge,tip,m,holes))
  if(pair){
    // Split glazing follows the two sloping edges but leaves a solid central masonry pier.
    const {a,c,b,base,gap,uv}=pair
@@ -103,6 +109,23 @@ function pitched(l,r,z,y,peak,m,options={}){
    })
    wall(a,b,z,y,h,m,[loftWindow])
  }else A('facade',()=>F(m,[[l,y,z],[r,y,z],[ridge,tip,z]]))
+}
+// A gable with real window openings: full-height strips between the openings, the slope closes each of them.
+function gableWall(l,r,y,ridge,tip,m,holes){
+ const at=x=>y+(tip-y)*(x<ridge?(x-l)/(ridge-l):(r-x)/(r-ridge)),xs=[...new Set([l,ridge,r,...holes.flatMap(o=>[o.l,o.r])])].sort((a,b)=>a-b)
+ A('facade',()=>{
+  for(let j=0;j<xs.length-1;j++){
+   const u=xs[j],v=xs[j+1],o=holes.find(o=>o.l<v-.001&&o.r>u+.001),hu=at(u),hv=at(v),flat=Math.min(hu,hv)
+   if(!o){F(m,[[u,y,0],[v,y,0],[v,hv,0],[u,hu,0]].filter(([x,h],i)=>i<2||h>y+.001));continue}
+   if(o.t>flat-.05)throw Error(id+' loft window above the slope')
+   if(o.b>y+.001)bar(m,u,v,y,o.b,0,.257)
+   bar(m,u,v,o.t,flat,0,.257)
+   F(m,[[u,flat,0],[v,flat,0],hu>hv?[u,hu,0]:[v,hv,0]])
+  }
+  // Masonry thickness at the sides of the openings.
+  for(const o of holes)for(const x of [o.l,o.r])F(m,[[x,o.b,0],[x,o.t,0],[x,o.t,-.257],[x,o.b,-.257]])
+ })
+ for(const o of holes)aperture(o,0)
 }
 function tall(l,r,z,foot,y,peak,m,gx,gw,middle,img,tri,joins,transom=[],opt={}){
  const a=gx,b=gw

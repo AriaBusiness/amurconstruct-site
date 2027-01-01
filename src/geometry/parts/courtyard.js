@@ -26,7 +26,7 @@ function sunCourt(){
  cap(-1.33,3.59,-.52,.57,4.91,.115)
  const faceLeft=-8.95,faceRight=-.52
  L(pivot[0],0,pivot[1],a,()=>{
-   mass(faceLeft,0,0,3.77,M,[win(-7.87,-.67,y0,3.22,[86,160,266,172,224,221],[.146,.254,.411,.675,.872],{trim:.078,deep:.19})],{rear:-4.37,plinth:M})
+   mass(faceLeft,0,0,3.77,M,[win(-7.87,-.67,y0,3.22,[86,160,266,172,224,221],[.146,.254,.411,.675,.872],{trim:.078,deep:.19})],{rear:-4.37,plinth:M,blind:true})
    cap(faceLeft,0,-4.37,0,3.77,.09)
    soffit(faceLeft,faceRight,-.16,2.84,3.86,.322,'frame',true)
    A('facade',()=>boxZ(M,faceLeft,faceLeft+.37,y0,3.538,-.032,2.67))

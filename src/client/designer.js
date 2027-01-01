@@ -1,12 +1,12 @@
 // 3D home designer: every setting changes the model, the sketch, the room list and the price.
-import { $, $$, base, esc, icon, lang, money, read, setAttachment, store, t, toast, wireForms } from './common.js'
+import { $, $$, base, designTitle, esc, icon, lang, money, plural, read, setAttachment, store, t, toast, wireForms } from './common.js'
 import './site.js'
 import { createStage } from './stage.js'
 import { areaPending, houses } from '../data/houses.js'
 import { defaults, fields, steps } from '../data/options.js'
 import prices from '../data/prices.json'
 import { estimate, mortgage, visibleFields } from '../lib/calc.js'
-import { change, fromHouse, hasBasement, houseArea, levelsOf, migrate, roofColor, roomLimits, sanitize, toHouse } from '../lib/state.js'
+import { areaRange, change, fromHouse, hasBasement, houseArea, levelsOf, migrate, nextArea, plotConflict, roofColor, roomLimits, sanitize, toHouse } from '../lib/state.js'
 import { elevation, floorSVG, levelName, roomTitle, scheme } from '../lib/plans.js'
 import { num, pick } from '../lib/i18n.js'
 import { site } from '../data/site.js'
@@ -17,20 +17,30 @@ const studio = $('#studio'), panel = $('#panel'), planStage = $('#planStage'), p
 const amd = v => money(v, ui.currency, prices.usdRate)
 
 // Start: chosen house from the address, the saved draft, a design from the previous site, defaults.
+// The address keeps the chosen house, so a reload, a shared link and another language open the same one.
+// Once the visitor has edited it in this tab, the saved draft is opened instead.
+const tab = { get link() { try { return sessionStorage.getItem('amur:link') } catch { return null } }, set link(v) { try { v ? sessionStorage.setItem('amur:link', v) : sessionStorage.removeItem('amur:link') } catch { /* private mode */ } } }
+const linked = () => { const q = new URLSearchParams(location.search), id = q.get('project'), h = id && houses.find(x => x.id === id || slugOf(x) === id); return h && { h, pick: { service: q.get('service'), stone: q.get('stone'), roof: q.get('roof') } } }
 function initial() {
-  const q = new URLSearchParams(location.search).get('project'), h = q && houses.find(x => x.id === q || slugOf(x) === q)
-  if (h) { history.replaceState(null, '', location.pathname); return fromHouse(h) }
+  const go = linked(); if (go && !(tab.link === location.search && read('design'))) return fromHouse(go.h, go.pick)
   const d = read('design'); if (d) return sanitize(d)
   try { const old = JSON.parse(localStorage.getItem('sah.cfg.v1')); const s = old && migrate(old); if (s) return s } catch { /* unreadable old save */ }
   return sanitize({ ...defaults, base: 'custom' })
 }
 let s = initial()
+// Saves the draft together with the text for the request form on the other pages.
+let textTimer
+function keep() {
+  store('design', s); const go = linked()
+  if (go && s.base !== go.h.id) { history.replaceState(null, '', location.pathname + location.hash); tab.link = null } else if (go) tab.link = location.search
+  clearTimeout(textTimer); textTimer = setTimeout(() => store('designText', asText()), 300)
+}
 const stage = createStage({ label: t('myHouse'), onFail() { for (const b of $$('button', $('#mode'))) if (b.dataset.mode !== 'plan') b.disabled = true; if (ui.mode !== 'plan') go('plan') } })
 
 // ---- Controls -------------------------------------------------------------------------------
 const unit = f => f.unit ? ' ' + t(f.unit) : ''
 const swatchStyle = o => o.color.includes('gradient') ? `background:${o.color}` : `--c:${o.color}`
-const stoneIds = ['tuff', 'tuffBlack', 'tuffYellow', 'basalt', 'travertine', 'brick']
+const stoneIds = ['tuff', 'tuffBlack', 'tuffYellow', 'tuffGrey', 'basalt', 'travertine', 'brick']
 function control(f) {
   const v = s[f.id], label = f.label ? L(f.label) : ''
   const head = (extra = '') => label ? `<div class="flex"><h4 id="l-${f.id}">${label}</h4>${extra}</div>` : ''
@@ -38,23 +48,22 @@ function control(f) {
   if (f.type === 'cards') return `${head()}<div class="optCards" role="group"${label ? ` aria-labelledby="l-${f.id}"` : ''}>${f.options.map(o => `<button type="button" data-set="${f.id}" data-value="${o.id}" aria-pressed="${press(o)}">${icon(o.icon || 'check')}<span><b>${L(o.label)}</b>${o.desc ? `<small>${L(o.desc)}</small>` : ''}</span></button>`).join('')}</div>`
   if (f.type === 'choice' || f.type === 'multi') return `${head()}<div class="segment wrapSeg" role="group"${label ? ` aria-labelledby="l-${f.id}"` : ''}>${f.options.map(o => `<button type="button" data-set="${f.id}" data-value="${o.id}" aria-pressed="${press(o)}">${L(o.label)}</button>`).join('')}</div>`
   if (f.type === 'swatches') return `${head(`<span data-of="${f.id}">${L(f.options.find(o => o.id === v)?.label)}</span>`)}<div class="swatches" role="group">${f.options.map(o => `<button type="button" class="swatch${stoneIds.includes(o.id) ? ' stone' : ''}" style="${swatchStyle(o)}" data-set="${f.id}" data-value="${o.id}" aria-pressed="${press(o)}" aria-label="${L(o.label)}" title="${L(o.label)}"></button>`).join('')}</div>`
-  if (f.type === 'range') return `<label class="ctrl"><span>${label}</span><input type="range" data-range="${f.id}" min="${f.min}" max="${f.id === 'area' ? areaMax(s) : f.max}" step="${f.step}" value="${v}"><b data-of="${f.id}">${num(v, lang)}${unit(f)}</b></label>`
+  if (f.type === 'range') return `<label class="ctrl"><span>${label}</span><input type="range" data-range="${f.id}" min="${f.id === 'area' ? areaRange(s)[0] : f.min}" max="${f.id === 'area' ? areaRange(s)[1] : f.max}" step="${f.step}" value="${v}"><b data-of="${f.id}">${num(v, lang)}${unit(f)}</b></label>`
   if (f.type === 'number') return `<label class="ctrl numCtrl"><span>${label}</span><i><input type="number" inputmode="numeric" data-number="${f.id}" min="${f.min}" max="${f.max}" step="${f.step}" value="${v}">${unit(f)}</i></label>`
   if (f.type === 'stepper') return `<div class="ctrl"><span>${label}</span><i class="stepper"><button type="button" class="orb" data-step="${f.id}" data-by="-1" aria-label="${label} −1">${icon('minus')}</button><b data-of="${f.id}">${v}</b><button type="button" class="orb" data-step="${f.id}" data-by="1" aria-label="${label} +1">${icon('plus')}</button></i></div>`
   // toggle and check
   const sub = f.sub && v ? `<div class="sub">${f.sub.filter(q => !q.showIf || q.showIf(s)).map(control).join('')}</div>` : ''
   return `<label class="check${f.type === 'toggle' ? ' tog' : ''}"><input type="checkbox" data-check="${f.id}"${v ? ' checked' : ''}><span>${label}${f.desc ? `<small>${L(f.desc)}</small>` : ''}</span></label>${sub}`
 }
-// One storey cannot be larger than the largest outline.
-const areaMax = s => s.service === 'renovation' ? 1500 : Math.floor(748 * { 1: 1, mansard: 1.64, 2: 2 }[s.floors])
 const shownSteps = () => steps.filter(q => !q.showIf || q.showIf(s))
-const lockNote = id => id === 'roof' && s.floors === 'mansard' ? `<p class="notes">${t('loftRoof')}</p>` : id === 'house' ? '<p class="notes" data-limits></p>' : ''
+const plotNote = () => { const c = plotConflict(s); return c ? t('plotSmall').replace('{a}', num(c.house, lang)).replace('{b}', num(c.plot, lang)) : '' }
+const lockNote = id => id === 'land' ? '<p class="notes warn" data-plotnote hidden></p>' : id === 'roof' && s.floors === 'mansard' ? `<p class="notes">${t('loftRoof')}</p>` : id === 'house' ? '<p class="notes" data-limits></p>' : ''
 const stepBody = q => `${q.hint ? `<p class="notes">${L(q.hint)}</p>` : ''}${q.fields.filter(f => !f.showIf || f.showIf(s)).map(f => `<div class="optField" data-field="${f.id}">${control(f)}</div>`).join('')}${lockNote(q.id)}`
 function drawPanel() {
   const open = new Set($$('details[data-step][open]', panel).map(d => d.dataset.step)); if (!panel.dataset.ready) { open.add('service'); open.add('house') }
   $('#jump').innerHTML = shownSteps().map(q => `<button type="button" data-jump="${q.id}">${L(q.short)}</button>`).join('')
   const from = houses.find(h => h.id === s.base)
-  panel.innerHTML = `<section class="startFrom"><label class="pick">${from ? `${t('basedOn')} ${esc(L(from.name))}` : t('startFrom')}${icon('down')}<select id="startFrom" aria-label="${t('startFrom')}"><option value="custom">${t('blank')}</option>${houses.map(h => `<option value="${h.id}"${h.id === s.base ? ' selected' : ''}>${esc(L(h.name))} · ${areaPending.has(h.id) ? t(h.form) : `${h.area} ${t('m2')}`}</option>`).join('')}</select></label></section>
+  panel.innerHTML = `<section class="startFrom"><label class="pick"><span>${from ? t('basedOn').replace('{n}', esc(L(from.name))) : t('startFrom')}</span>${icon('down')}<select id="startFrom" aria-label="${t('startFrom')}"><option value="custom">${t('blank')}</option>${houses.map(h => `<option value="${h.id}"${h.id === s.base ? ' selected' : ''}>${esc(L(h.name))} · ${areaPending.has(h.id) ? t(h.form) : `${h.area} ${t('m2')}`}</option>`).join('')}</select></label><p class="notes" data-sourcearea hidden></p></section>
 ${shownSteps().map((q, i) => `<details class="paramGroup" data-step="${q.id}"${open.has(q.id) ? ' open' : ''}><summary><small>${String(i + 1).padStart(2, '0')}</small><span>${L(q.short)}</span>${icon('plus')}</summary><div class="stepBody">${stepBody(q)}</div></details>`).join('')}
 <section class="section" id="viewList"></section>
 <details class="paramGroup" data-step="mortgage"${open.has('mortgage') ? ' open' : ''}><summary><small>${icon('home')}</small><span>${t('mortgage')}</span>${icon('plus')}</summary><div class="stepBody" id="mortgage"></div></details>
@@ -84,13 +93,13 @@ function drawPrice() {
   const bar = $('#priceBar'), open = $('details', bar)?.open
   bar.innerHTML = `<div class="priceMain"><span><small>${t('estimate')} · ${t('demoPrice').toLowerCase()}</small><b id="total"></b></span><span class="meta">${s.service === 'renovation' ? s.area : houseArea(s)} ${t('m2')}<button type="button" id="currency">${ui.currency === 'AMD' ? 'USD' : 'AMD'}</button></span></div>
 ${both ? `<div class="packList two">${['turnkey', 'shell'].map(p => `<button type="button" class="offer" data-set="service" data-value="${p}" aria-pressed="${s.service === p}"><span>${t(p)}</span><b>${amd(both[p])}</b><i>${icon('check')}</i></button>`).join('')}</div>` : ''}
-<details${open ? ' open' : ''}><summary><span>${t('breakdown')}</span>${icon('plus')}</summary><table class="breakdown">${Object.entries(groups).map(([g, n]) => { const l = e.lines.filter(q => q.group === g); return l.length ? `<tbody><tr><th scope="rowgroup">${t(n)}</th><td>${amd(l.reduce((a, q) => a + q.amount, 0))}</td></tr>${l.map(q => `<tr><td>${lineName(q.key)}</td><td>${amd(q.amount)}</td></tr>`).join('')}</tbody>` : '' }).join('')}<tbody><tr class="sum"><th>${t('total')}</th><td>${amd(e.total)}</td></tr></tbody></table></details>`
+<p class="notes warn" data-plotnote role="status" hidden></p><details${open ? ' open' : ''}><summary><span>${t('breakdown')}</span>${icon('plus')}</summary><table class="breakdown">${Object.entries(groups).map(([g, n]) => { const l = e.lines.filter(q => q.group === g); return l.length ? `<tbody><tr><th scope="rowgroup">${t(n)}</th><td>${amd(l.reduce((a, q) => a + q.amount, 0))}</td></tr>${l.map(q => `<tr><td>${lineName(q.key)}</td><td>${amd(q.amount)}</td></tr>`).join('')}</tbody>` : '' }).join('')}<tbody><tr class="sum"><th>${t('total')}</th><td>${amd(e.total)}</td></tr></tbody></table></details>`
   count($('#total'), e.total); return e
 }
 function drawMortgage(total) {
   const m = ui.mort, box = $('#mortgage'), q = mortgage(total, m.down, m.years, m.rate)
-  if (!box.firstChild) box.innerHTML = [['down', t('down'), 0, 90, 5, '%'], ['years', t('term'), 1, 30, 1, ' ' + t('years')], ['rate', t('rate'), 0, 30, .5, '%']].map(([k, n, a, b, st, u]) => `<label class="ctrl"><span>${n}</span><input type="range" data-mort="${k}" min="${a}" max="${b}" step="${st}" value="${m[k]}"><b data-u="${u}"></b></label>`).join('') + `<dl class="mortOut"></dl><p class="notes">${t('mortgageNote')}</p>`
-  for (const i of $$('[data-mort]', box)) { const b = i.nextElementSibling; b.textContent = num(m[i.dataset.mort], lang) + b.dataset.u }
+  if (!box.firstChild) box.innerHTML = [['down', t('down'), 0, 90, 5, '%'], ['years', t('term'), 1, 30, 1, ''], ['rate', t('rate'), 0, 30, .5, '%']].map(([k, n, a, b, st, u]) => `<label class="ctrl"><span>${n}</span><input type="range" data-mort="${k}" min="${a}" max="${b}" step="${st}" value="${m[k]}"><b data-u="${u}"></b></label>`).join('') + `<dl class="mortOut"></dl><p class="notes">${t('mortgageNote')}</p>`
+  for (const i of $$('[data-mort]', box)) { const b = i.nextElementSibling; b.textContent = num(m[i.dataset.mort], lang) + (i.dataset.mort === 'years' ? ' ' + plural(m.years, lang, t('years')) : b.dataset.u); i.setAttribute('aria-valuetext', b.textContent) }
   $('.mortOut', box).innerHTML = [[t('monthly'), q.monthly], [t('down'), q.down], [t('loan'), q.loan], [t('over'), q.over]].map(([n, v]) => `<div><dt>${n}</dt><dd>${amd(Math.round(v / 1000) * 1000)}</dd></div>`).join('')
 }
 // All visible choices as text: for the summary and for the request.
@@ -141,7 +150,10 @@ function go(mode) {
 function refresh(full = true) {
   if (full) { drawPanel() } else for (const e of $$('[data-of]', panel)) { const f = fields.get(e.dataset.of), v = s[f.id]; e.textContent = f.options ? L(f.options.find(o => o.id === v)?.label) : num(v, lang) + unit(f) }
   const m = reno() ? null : roomLimits(s), lim = $('[data-limits]', panel); if (lim) lim.textContent = m ? `${t('roomsLimit')}: ${t('beds').toLowerCase()} ${m.beds}, ${t('baths').toLowerCase()} ${m.baths}` : ''
-  const e = drawPrice(); drawViewList(); drawMortgage(e.total); drawSummary(); $('#undo').disabled = !past.length
+  const src = $('[data-sourcearea]', panel), from = !reno() && houses.find(h => h.id === s.base), now = reno() ? 0 : houseArea(s)
+  src.textContent = !from ? '' : areaPending.has(from.id) ? t('areaOpen') : from.area !== now ? t('areaDiffers').replace('{a}', from.area).replace('{b}', now) : ''; src.hidden = !src.textContent
+  const e = drawPrice(); for (const x of $$('[data-plotnote]')) { x.textContent = plotNote(); x.hidden = !x.textContent }
+  drawViewList(); drawMortgage(e.total); drawSummary(); $('#undo').disabled = !past.length
 }
 const spotOf = { garage: 'garage', pool: 'pool', poolPlace: 'pool', poolShape: 'pool', poolSize: 'pool', kitchen: 'kitchen', kitchenType: 'kitchen', gazebo: 'gazebo', sauna: 'sauna', kids: 'kids', kidsPlayset: 'kids', kidsSandbox: 'kids', kidsTrampoline: 'kids', kidsHouse: 'kids', water: 'water', fountain: 'water', pond: 'water', waterfall: 'water', fence: 'fence', fenceType: 'fence', solar: 'solar', terrain: 'terrain', ac: 'ac', cctv: 'cctv', ev: 'ev' }
 const insideFields = new Set(['floorMat', 'wallFinish', 'kitchenStyle', 'stairs', 'stairsMat', 'bathStyle', 'finish']), roomFor = { kitchenStyle: 'k', bathStyle: 'h', stairs: 's', stairsMat: 's', floorMat: 'l', wallFinish: 'l', finish: 'l' }
@@ -151,7 +163,7 @@ function set(key, value, live) {
   set.live = live
   const also = change(s, key, value).filter(k => !['facadeTouched', 'area', 'width', 'depth', 'quality'].includes(k) && fields.has(k))
   if (key === 'service' && value !== 'renovation' && !s.width) s = sanitize(s)
-  store('design', s)
+  keep()
   // Show the part of the house this setting belongs to.
   if (insideFields.has(key) && ui.mode !== 'plan' && s.service !== 'shell') {
     const code = roomFor[key], at = levelsOf(s).filter(n => n >= 0).map(n => [n, scheme(toHouse(s), n).rooms.find(r => r.code === code)]).find(q => q[1])
@@ -163,7 +175,7 @@ function set(key, value, live) {
   refresh(!live); draw(live ? 140 : 0)
   if (also.length && !live && !['quality', 'service'].includes(key)) toast(`${t('adjusted')} ${also.map(k => L(fields.get(k).label || steps.find(q => q.id === fields.get(k).step).title).toLowerCase()).join(', ')}`)
 }
-function replace(next, note) { past.push(structuredClone(s)); s = next; ui.level = 0; ui.room = null; store('design', s); refresh(); draw(); if (note) toast(note) }
+function replace(next, note) { past.push(structuredClone(s)); s = next; ui.level = 0; ui.room = null; keep(); refresh(); draw(); if (note) toast(note) }
 
 document.addEventListener('click', e => {
   const b = e.target.closest('button'), g = !b && e.target.closest('#planStage [data-room]')
@@ -179,20 +191,28 @@ document.addEventListener('click', e => {
   else if (d.sheet) { ui.sheet = d.sheet; drawViewList(); draw() }
   else if (b.id === 'wholeFloor') { ui.room = null; drawViewList(); draw() }
   else if (b.id === 'currency') { ui.currency = ui.currency === 'AMD' ? 'USD' : 'AMD'; store('currency', ui.currency); shown = 0; refresh(false) }
-  else if (b.id === 'undo') { const p = past.pop(); if (p) { s = p; store('design', s); refresh(); draw() } }
-  else if (b.id === 'save') toast(store('saved', s) ? t('designSaved') : t('sendError'))
+  else if (b.id === 'undo') { const p = past.pop(); if (p) { s = p; keep(); refresh(); draw() } }
+  else if (b.id === 'save') toast(store('saved', s) ? t('designSaved') : t('saveError'))
   else if (b.id === 'restore') { const o = read('saved'); o ? replace(sanitize(o), t('designRestored')) : toast(t('noSaved')) }
   else if (b.id === 'reset') replace(sanitize({ ...defaults, base: 'custom' }), t('designReset'))
 })
 // The sticky price bar and, on phones, the sticky picture cover the top of the panel.
 function jumpTo(x) {
-  const mobile = matchMedia('(max-width:760px)').matches, box = $('#properties'), over = mobile ? $('#stage').offsetHeight + $('#jump').offsetHeight + 8 : $('#jump').offsetHeight + $('#priceBar .priceMain').offsetHeight + 14
+  const mobile = matchMedia('(max-width:760px)').matches, box = $('#properties'), over = mobile ? (getComputedStyle($('#stage')).position === 'sticky' ? $('#stage').offsetHeight : 0) + $('#jump').offsetHeight + 8 : $('#jump').offsetHeight + $('#priceBar .priceMain').offsetHeight + 14
   if (mobile) scrollTo({ top: x.getBoundingClientRect().top + scrollY - over, behavior: 'smooth' }); else box.scrollTo({ top: x.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop - over, behavior: 'smooth' })
 }
-panel.addEventListener('input', e => { const d = e.target.dataset; if (d.range) { set(d.range, +e.target.value, true) } else if (d.mort) { ui.mort[d.mort] = +e.target.value; store('mortgage', ui.mort); drawMortgage(estimate(s, prices).total) } })
+// Dragging follows the pointer. A key press or an assistive tool moves the area to the next size that exists.
+let dragging = false
+panel.addEventListener('pointerdown', e => { dragging = e.target.type === 'range' }); for (const k of ['pointerup', 'pointercancel']) addEventListener(k, () => { dragging = false })
+function byKey(input) {
+  const want = +input.value, now = s.area; if (dragging || reno() || want === now) return want
+  return Math.abs(want - now) > 1 && houseArea(change2(want)) !== now ? want : nextArea(s, Math.sign(want - now)) ?? now
+}
+const change2 = area => { const q = structuredClone(s); change(q, 'area', area); return q }
+panel.addEventListener('input', e => { const d = e.target.dataset; if (d.range) { set(d.range, d.range === 'area' ? byKey(e.target) : +e.target.value, true); if (d.range === 'area' && !dragging) e.target.value = s.area } else if (d.mort) { ui.mort[d.mort] = +e.target.value; store('mortgage', ui.mort); drawMortgage(estimate(s, prices).total) } })
 document.addEventListener('change', e => {
   const x = e.target, d = x.dataset
-  if (d.range) { set.live = false; for (const r of $$('[data-range]', panel)) { if (r.dataset.range === 'area') r.max = areaMax(s); r.value = s[r.dataset.range] }; refresh(); $(`[data-range="${d.range}"]`)?.focus({ preventScroll: true }) }
+  if (d.range) { set.live = false; for (const r of $$('[data-range]', panel)) { if (r.dataset.range === 'area') [r.min, r.max] = areaRange(s); r.value = s[r.dataset.range] }; refresh(); $(`[data-range="${d.range}"]`)?.focus({ preventScroll: true }) }
   else if (d.number) { const f = fields.get(d.number); set(d.number, Math.max(f.min, Math.min(f.max, Math.round(+x.value || f.min)))); refresh() }
   else if (d.check) { set(d.check, x.checked); $(`[data-check="${d.check}"]`)?.focus({ preventScroll: true }) }
   else if (x.id === 'furniture') { ui.furniture = x.checked; draw() }
@@ -201,8 +221,9 @@ document.addEventListener('change', e => {
 panel.addEventListener('toggle', e => { if (e.target.dataset.step === 'summary') drawSummary() }, true)
 
 // The request receives the whole design as plain text.
-const asText = () => { const e = estimate(s, prices); return { title: `${t('myHouse')}, ${s.service === 'renovation' ? s.area : houseArea(s)} ${t('m2')}`, text: `Проект из 3D-конструктора${s.base !== 'custom' ? ` (на основе «${houses.find(h => h.id === s.base).name.ru}»)` : ''}\nПримерная стоимость на сайте: ${money(e.total)}\n\n${choices('ru').map(([, n, x]) => `${n}: ${x === '✓' ? 'да' : x}`).join('\n')}` } }
+const asText = () => { const e = estimate(s, prices); const area = s.service === 'renovation' ? s.area : houseArea(s), c = plotConflict(s); return { title: designTitle(area), area, text: `Проект из 3D-конструктора${s.base !== 'custom' ? ` (на основе «${houses.find(h => h.id === s.base).name.ru}»)` : ''}\nПримерная стоимость на сайте: ${money(e.total)}${c ? `\nВнимание: дом занимает ${c.house} м² земли, участок ${c.plot} м²` : ''}\n\n${choices('ru').map(([, n, x]) => `${n}: ${x === '✓' ? 'да' : x}`).join('\n')}` } }
 setAttachment(asText); wireForms()
-addEventListener('pagehide', () => store('designText', asText()))
+// A tab left in the background must not replace the newer design of another tab.
+addEventListener('pagehide', () => { const d = read('design'); if (!d || JSON.stringify(d) === JSON.stringify(s)) store('designText', asText()) })
 refresh(); draw()
 if (DEMO) window.__designer = { get state() { return s }, set, stage, ui, go, estimate: () => estimate(s, prices), hasBasement }

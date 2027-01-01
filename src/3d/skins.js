@@ -3,7 +3,7 @@ import { stoneHex as stones } from '../data/houses.js'
 import { THREE, mat, glassMat, waterMat, planarUV, resolve, tex } from './kit.js'
 
 export const finishes = {
-  tuff: '@stone#c49a84', tuffBlack: '@stone#46403d', tuffYellow: '@stone#dfbf88', basalt: '@stone#565856', travertine: '@travertine#e2d4ba', brick: '@brick#9c4c36',
+  tuff: '@stone#c49a84', tuffBlack: '@stone#46403d', tuffYellow: '@stone#dfbf88', tuffGrey: '@stone#c3c1bc', basalt: '@stone#565856', travertine: '@travertine#e2d4ba', brick: '@brick#9c4c36',
   plaster: '@plaster#f0ede4', ventilated: '@panel#8f969d', wood: '@timber#a17a55', combined: '@plaster#f0ede4'
 }
 export const stoneHex = { ...stones, blackTuff: '#3c3836' }
