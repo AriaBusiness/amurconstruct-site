@@ -5,6 +5,7 @@ import { landings } from '../i18n/landings.js'
 import { copy } from '../i18n/copy.js'
 import { translator } from '../i18n/ui.js'
 import { esc, langs, money, pick } from '../lib/i18n.js'
+import { socialLinks, socialUrls } from '../lib/social.js'
 import { icon } from '../lib/icons.js'
 import { routes, houseSlug } from './routes.js'
 
@@ -40,7 +41,7 @@ export function card(k, h, first) {
 export const crumbs = (k, items) => `<nav class="crumbs" aria-label="breadcrumb"><ol>${[[k.t('home'), k.go('home')], ...items].map(([n, u], i, a) => i < a.length - 1 ? `<li>${link(u, esc(n))}</li>` : `<li aria-current="page">${esc(n)}</li>`).join('')}</ol></nav>`
 export const crumbData = (k, items) => ({ '@type': 'BreadcrumbList', itemListElement: [[k.t('home'), k.go('home')], ...items].map(([name, u], i) => ({ '@type': 'ListItem', position: i + 1, name, item: k.env.origin + u })) })
 export const business = k => ({
-  '@type': 'HomeAndConstructionBusiness', '@id': k.env.origin + k.env.base + '#company', name: site.name, url: k.env.origin + k.env.base, telephone: site.tel, email: site.email, logo: k.env.origin + k.asset('img/brand/icon-512.png'), image: k.env.origin + k.asset('img/og-image.jpg'),
+  '@type': 'HomeAndConstructionBusiness', '@id': k.env.origin + k.env.base + '#company', name: site.name, url: k.env.origin + k.env.base, telephone: site.tel, email: site.email, ...(socialUrls.length ? { sameAs: socialUrls } : {}), logo: k.env.origin + k.asset('img/brand/icon-512.png'), image: k.env.origin + k.asset('img/og-image.jpg'),
   address: { '@type': 'PostalAddress', ...(site.streetAddress ? { streetAddress: site.streetAddress } : {}), addressLocality: site.locality[k.lang], addressCountry: 'AM' }, areaServed: { '@type': 'Country', name: { hy: 'Հայաստան', ru: 'Армения', en: 'Armenia' }[k.lang] }, knowsLanguage: ['hy', 'ru', 'en']
 })
 
@@ -56,12 +57,12 @@ function header(k, o) {
 <button class="lineBtn" id="menuBtn" type="button" data-open="menu" aria-label="${t('menu')}">${icon('menu')}</button></div></div></header>`
 }
 function footer(k) {
-  const { t } = k, names = { instagram: 'Instagram', tiktok: 'TikTok', youtube: 'YouTube', facebook: 'Facebook' }, own = Object.entries(site.social).filter(([, u]) => u)
+  const { t } = k
   return `<footer><div class="wrap foot"><div class="footGrid"><div>${logo(k)}<p>${icon('pin')}${site.city[k.lang]}</p></div>
 <div><p class="fh">${t('pages')}</p><ul>${[['projects', 'catalogue'], ['designer', 'designer'], ['contacts', 'contacts']].map(([n, r]) => `<li>${link(k.go(r), t(n))}</li>`).join('')}${Object.keys(copy.cats).map(c => `<li>${link(k.go('cat-' + c), k.x(copy.cats[c].title))}</li>`).join('')}</ul></div>
 <div><p class="fh">${t('services')}</p><ul>${landings.map(p => `<li>${link(k.go('land-' + p.id), k.L(p.nav))}</li>`).join('')}</ul></div>
 <div class="contacts"><a href="tel:${site.tel}">${site.phone}</a><a href="mailto:${site.email}">${site.email}</a><button class="pill glass" type="button" data-open="callback">${icon('phone')}${t('callback')}</button></div></div>
-<div class="fine"><span>© <span data-year>${new Date().getFullYear()}</span> ${site.name}. ${t('rights')}</span>${own.length ? `<div class="social" aria-label="${t('follow')}">${own.map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener nofollow" aria-label="${names[n]}">${icon(n)}</a>`).join('')}</div>` : ''}<a href="#top" class="lineBtn">${t('up')}${icon('up')}</a></div></div></footer>`
+<div class="fine"><span>© <span data-year>${new Date().getFullYear()}</span> ${site.name}. ${t('rights')}</span>${socialLinks(t)}<a href="#top" class="lineBtn">${t('up')}${icon('up')}</a></div></div></footer>`
 }
 // o: { title, desc, alternates, image, body, script, nav, over, noindex, data:[json-ld], json:{id:value} }
 export function page(k, o) {

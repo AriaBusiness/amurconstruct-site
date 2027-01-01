@@ -1,6 +1,7 @@
 // Behaviour shared by every page: storage, dialogs, favourites, comparison, request form.
 import { esc, money } from '../lib/i18n.js'
 import { icon } from '../lib/icons.js'
+import { socialLinks } from '../lib/social.js'
 import { site } from '../data/site.js'
 import { cleanPhone, plural, validEmail, validPhone } from '../lib/check.js'
 
@@ -79,7 +80,7 @@ const openers = {
   },
   menu() {
     const nav = $$('.mainNav a').map(a => `<a href="${a.getAttribute('href')}" data-close>${a.textContent}</a>`).join('')
-    dialog(t('menu'), `<nav class="mobileLinks">${nav}</nav><div class="contacts"><a class="contactCard" href="tel:${site.tel}">${icon('phone')}<span>${site.phone}</span></a><a class="contactCard" href="mailto:${site.email}">${icon('mail')}<span>${site.email}</span></a></div>`)
+    dialog(t('menu'), `<nav class="mobileLinks">${nav}</nav><div class="contacts"><a class="contactCard" href="tel:${site.tel}">${icon('phone')}<span>${site.phone}</span></a><a class="contactCard" href="mailto:${site.email}">${icon('mail')}<span>${site.email}</span></a>${socialLinks(t, true)}</div>`) // ui: follow
   },
   callback() { dialog(t('formTitle'), `<p>${t('formText')}</p>${callbackForm()}`); wireForms() }
 }
