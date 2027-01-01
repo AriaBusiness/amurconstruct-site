@@ -1,4 +1,5 @@
 // Page templates. Every function returns { path, html }.
+import { socialLinks } from '../lib/social.js'
 import { site } from '../data/site.js'
 import { houses, areaPending, stoneHex, roofHexes } from '../data/houses.js'
 import { contactFields } from '../data/options.js'
@@ -149,7 +150,7 @@ export function requestForm(k, short) {
 }
 export function contacts(k) {
   const { t, c } = k, path = [[t('contacts'), k.go('contacts')]]
-  const body = `<div class="wrap head">${crumbs(k, path)}<h1>${c('conH1')}</h1><p class="big">${c('conText')}</p></div><div class="wrap contactGrid"><div class="contactCards"><a class="contactCard" href="tel:${site.tel}">${icon('phone')}<span><small>${t('call')}</small>${site.phone}</span></a><a class="contactCard" href="mailto:${site.email}">${icon('mail')}<span><small>${t('write')}</small>${site.email}</span></a><div class="contactCard">${icon('pin')}<span><small>${site.name}</small>${site.city[k.lang]}</span></div></div><section class="formBox"><h2>${t('formTitle')}</h2><p>${t('formText')}</p>${requestForm(k)}</section></div>`
+  const body = `<div class="wrap head">${crumbs(k, path)}<h1>${c('conH1')}</h1><p class="big">${c('conText')}</p></div><div class="wrap contactGrid"><div class="contactCards"><a class="contactCard" href="tel:${site.tel}">${icon('phone')}<span><small>${t('call')}</small>${site.phone}</span></a><a class="contactCard" href="mailto:${site.email}">${icon('mail')}<span><small>${t('write')}</small>${site.email}</span></a><div class="contactCard">${icon('pin')}<span><small>${site.name}</small>${site.city[k.lang]}</span></div>${socialLinks(t, true)}</div><section class="formBox"><h2>${t('formTitle')}</h2><p>${t('formText')}</p>${requestForm(k)}</section></div>`
   return { path: routes.contacts[k.lang], html: page(k, { title: c('conTitle'), desc: c('conDesc'), alternates: routes.contacts, nav: 'contacts', body, data: [crumbData(k, path), business(k)] }) }
 }
 export function notFound(k) {
