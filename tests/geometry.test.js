@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as G from '#geometry'
 import { houses } from '../src/data/houses.js'
-import { floorSVG, elevation, levels, courtSVG } from '../src/lib/plans.js'
+import { floorSVG, elevation, levels, courtSVG, scheme } from '../src/lib/plans.js'
 
 const measure = g => { let n = 0; const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (const m of g.groups.values()) { for (let i = 0; i < m.pos.length; i++) { const v = m.pos[i]; assert.ok(Number.isFinite(v), `${m.part} ${m.material}`); lo[i % 3] = Math.min(lo[i % 3], v); hi[i % 3] = Math.max(hi[i % 3], v) } n += m.idx.length / 3 } return { n, lo, hi } }
 for (const h of houses) test(`${h.id} ${h.name.en}: facade, frame, rooms, sketches`, () => {
@@ -30,3 +30,9 @@ for (const h of houses) test(`${h.id} ${h.name.en}: facade, frame, rooms, sketch
   for (const side of [0, 1]) { const e = elevation(h, side, 350, 200); assert.ok(e.top > 3 && e.span > 5) }
 })
 test('unconfirmed areas never reach the sketches', () => { for (const id of ['h186', 'h214', 'h242']) { const h = houses.find(q => q.id === id); for (const n of levels(h)) assert.ok(!/м²/.test(floorSVG(h, n, 'ru', { pending: true }))) } assert.ok(courtSVG('hy').includes('44,7')) })
+test('bedrooms and bathrooms are numbered through the whole house', () => {
+  for (const h of houses) for (const [code, count] of [['b', h.beds], ['h', h.baths]]) {
+    const nums = levels(h).flatMap(n => scheme(h, n).rooms).filter(r => r.code === code).map(r => r.num).sort((a, b) => a - b)
+    assert.deepEqual(nums, Array.from({ length: count }, (_, i) => i + 1), h.id + code)
+  }
+})
