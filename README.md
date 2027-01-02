@@ -38,7 +38,7 @@ The structure mode is an explanatory picture, not a construction project.
 
 `src/data/renovation/index.json`, `projects/` and `interiors.json` come from the source package and are not edited by hand: `node tools/renovation.mjs <package>` brings them in together with the pictures.
 
-- `corrections.json`: changes made after comparing the layouts with the developers' drawings. `r` rooms, `b` bedrooms, `e` entrance (room, side), `area`, `fit` (real size of the model, not shown), `differs` (the page says that the sketch differs from the drawing).
+- `corrections.json`: changes made after comparing the layouts with the developers' drawings. `r` rooms, `b` bedrooms, `e` entrance (room, side), `area`, `fit` (real size of the model, not shown), `differs` (the page says that the sketch differs from the drawing, `balcony`: only the balcony does).
 - `editorial.json`: one line per complex. `status: "ready"` opens the page for search engines and needs `sourceChecked`, the date when a person compared the numbers with the developer's page. `drawingRights: true` only with the developer's permission.
 - The drawings live in `public/assets/renovation/plans/`. The folder is not in git and is left out of the public build: without `drawingRights` the site links to the original. Without the folder everything else works.
 - Only NovaVan 62.2 m² and Allur 1.7 have pictures made from their own model. All other pictures are labelled as finish ideas.

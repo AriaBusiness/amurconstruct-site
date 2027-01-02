@@ -91,7 +91,7 @@ export function stripHTML(c) {
   return [...new Set(p.vs.map(v => v.sh))].map(sh => { const i = p.vs.findIndex(v => v.sh === sh), v = p.vs[i]; return btn('pin:' + i, `<img loading="lazy" decoding="async" src="${c.file(sheetOf(p, v).mini || sheetOf(p, v).pic)}" alt="" width="83" height="51"><small>${w.place(sh)}</small>`, '', w.full(p, v), press(variant(c).sh === sh)) }).join('')
 }
 export function factsHTML(c) {
-  const { t, s, p } = c, v = variant(c), w = words(t, c.lang), warn = v.unsure ? t('aUnsure') : v.differs ? t('aDiffers') : v.sh ? '' : p.remark
+  const { t, s, p } = c, v = variant(c), w = words(t, c.lang), warn = v.unsure ? t('aUnsure') : v.differs ? (v.differs === 'balcony' ? t('aDiffersBalcony') : t('aDiffers')) : v.sh ? '' : p.remark
   return `<div class="rFacts"><span>${esc([w.kind(sheetOf(p, v)), w.label(p, v)].filter(Boolean).join(' · '))}</span><strong>${[w.area(v), w.beds(bedsOf(v))].filter(Boolean).join(' · ')}</strong></div>${warn ? `<p class="rWarn">${warn}</p>` : ''}`
 }
 export const looksHTML = c => styles.map((n, i) => btn('style:' + i, `${tiny(c, shot(c, i), 'aLook')}<span>${n}</span><i>${c.s.style === i ? icon('check') : ''}</i>`, '', '', press(c.s.style === i))).join('')

@@ -84,6 +84,13 @@ test('drawings of developers are published only with their permission', () => {
   for (const p of complexes) for (const f of drawingsOf(p)) assert.equal(fs.existsSync(`${out.live}/assets/renovation/${f}`), !!p.drawingRights, f)
   for (const [u, p] of flatOf) if (!p.drawingRights) { assert.ok(!/renovation\/plans/.test(live.get(u)), u); assert.ok(live.get(u).includes(p.vs[0].sh ? p.sheets[p.vs[0].sh - 1].url.replaceAll('&', '&amp;') : p.plan_url.replaceAll('&', '&amp;')), u + ' link to the original') }
 })
+test('no word is written twice in the dictionaries', async () => {
+  const { transform } = await import('esbuild')
+  for (const f of fs.readdirSync('src/i18n')) { const { warnings } = await transform(fs.readFileSync('src/i18n/' + f, 'utf8'), { logLevel: 'silent' }); assert.deepEqual(warnings.map(w => w.text), [], f) }
+})
+test('a flat whose model differs from the drawing says so', () => {
+  for (const [u, w] of [['/bnakaranneri-veranorogum/allur-residence/', 'պատշգամբն ավելի երկար է'], ['/ru/remont-kvartir/allur-residence/', 'В 3D балкон длиннее, чем на чертеже'], ['/en/apartment-renovation/allur-residence/', 'The balcony in 3D is longer than on the drawing']]) assert.ok(visible(live.get(u)).includes(w), u)
+})
 test('the home page offers both services and every complex is reachable from the catalogue', () => {
   for (const l of ['/', '/ru/', '/en/']) { const s = live.get(l); assert.equal((s.match(/class="gTile"/g) || []).length, 2, l) }
   for (const u of [...live.keys()].filter(u => /^\/(ru\/|en\/)?(bnakaranneri-veranorogum|remont-kvartir|apartment-renovation)\/$/.test(u))) { const s = live.get(u); for (const [q, p] of flatOf) if (q.startsWith(u)) assert.ok(s.includes(`href="${q}"`), `${u} ${p.slug}`) }
