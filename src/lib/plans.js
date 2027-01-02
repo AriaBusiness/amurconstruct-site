@@ -1,6 +1,6 @@
 // Floor sketches as SVG and front/side elevations as pixels. Everything is drawn from the same
 // room schedule and geometry as the 3D model, so sketch, model and room list cannot disagree.
-import { scheme, house, levelAreas, initialSurvey, link09, courtPoint, courtAngle, floorRise, sideWindows } from '#geometry'
+import { scheme as layout, house, levelAreas, initialSurvey, link09, courtPoint, courtAngle, floorRise, sideWindows } from '#geometry'
 import { num } from './i18n.js'
 
 const T = (hy, ru, en) => ({ hy, ru, en })
@@ -18,6 +18,13 @@ const W = {
 export const levelName = (h, n, lang) => (n < 0 ? W.basement : n === 0 ? W.f1 : h.form === 'attic' ? W.loft : W.f2)[lang]
 export const roomTitle = (q, lang) => roomNames[q.code][lang] + ('bh'.includes(q.code) ? ' ' + q.num : '')
 export const levels = h => [...(h.opt?.cellar ? [-1] : []), ...levelAreas(h).map((_, n) => n)]
+// Layout of one storey. Bedrooms and bathrooms are numbered through the whole house: the upper floor
+// goes on from the ground floor, so the last number equals the number of such rooms.
+export function scheme(h, level = 0) {
+  const q = layout(h, level); if (level < 1) return q
+  const below = {}; for (let n = 0; n < level; n++) for (const r of layout(h, n).rooms) below[r.code] = (below[r.code] || 0) + 1
+  return { ...q, rooms: q.rooms.map(r => ({ ...r, num: r.num + (below[r.code] || 0) })) }
+}
 const two = n => String(n).padStart(2, '0')
 
 // o: { pending: area is not published, active: room index, title: visible heading }
@@ -161,4 +168,4 @@ export function elevation(h, side, width = 1400, height = 800) {
   }
   return { data, width, height, top: peak, span: hi - lo }
 }
-export { scheme, floorRise }
+export { floorRise }
