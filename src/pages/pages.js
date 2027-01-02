@@ -1,10 +1,11 @@
-// Page templates. Every function returns { path, html }.
+// Page templates of the house section. Every function returns { path, html }. Home and apartments are in renovation.js.
 import { socialLinks } from '../lib/social.js'
 import { site } from '../data/site.js'
 import { houses, areaPending, stoneHex, roofHexes } from '../data/houses.js'
 import { contactFields } from '../data/options.js'
 import { landings } from '../i18n/landings.js'
 import { copy } from '../i18n/copy.js'
+import { renoCopy } from '../i18n/renovation.js'
 import { esc, money, num } from '../lib/i18n.js'
 import { icon } from '../lib/icons.js'
 import { scheme, floorSVG, courtSVG, levels, levelName, roomTitle } from '../lib/plans.js'
@@ -25,6 +26,7 @@ function filters(k, o = {}) {
 }
 const tiers = k => `<div class="tier" role="group" aria-label="${k.t('series')}">${[['', 'all'], ['value', 'value'], ['premium', 'premium']].map(([v, n]) => `<button type="button" data-tier="${v}" aria-pressed="${!v}">${k.t(n)}</button>`).join('')}</div>`
 const cards = (k, list, first = 0) => `<p class="notes pendingNote" data-pendingnote role="status" hidden></p><div class="cards" data-cards>${list.map((h, i) => card(k, h, i < first)).join('\n')}</div><div class="empty" data-empty hidden><h3>${k.t('none')}</h3><p>${k.t('noneText')}</p><button class="pill dark" type="button" data-clear>${k.t('reset')}</button></div>`
+const invite = k => `<a class="rInvite" href="${k.go('renovation')}"><img src="${k.asset('renovation/interiors/trio1-480.avif')}" width="150" height="84" alt="" loading="lazy" decoding="async"><span><strong>${k.t('renovation')}</strong><small>${k.x(renoCopy.invite)}</small></span><span class="orb">${icon('right')}</span></a>`
 const designerBlock = k => `<section class="wrap"><div class="customBlock"><div>${tag(k.t('designer'))}<h2>${k.c('ownTitle')}</h2><p>${k.c('ownText')}</p>${link(k.go('designer'), icon('cube') + k.c('ownBtn'), 'pill opaque')}</div><div class="sketch">${sketch}</div></div></section>`
 const stepList = (k, open) => copy.steps.map(([h, p], i) => `<details${open || !i ? ' open' : ''}><summary><small>0${i + 1}</small><span>${k.x(h)}</span>${icon('plus')}</summary><p>${k.x(p)}</p></details>`).join('')
 const packList = (k, key) => {
@@ -33,29 +35,25 @@ const packList = (k, key) => {
 }
 const packages = (k, P) => `<div class="packTable">${['turnkey', 'shell'].map(key => `<section class="packCard ${key}"><h3>${k.t(key)}</h3><p class="packNote">${k.t(key + 'Note')}</p>${P ? `<p class="packPrice">${k.price(P[key])}</p>` : ''}${packList(k, key)}</section>`).join('')}</div>`
 
-export function home(k) {
-  const { t, c } = k, first = byId(slides[0])
+const listData = (k, list) => ({ '@type': 'ItemList', numberOfItems: list.length, itemListElement: list.map((h, i) => ({ '@type': 'ListItem', position: i + 1, url: k.env.origin + k.go(h.id), name: k.L(h.name) })) })
+const catLinks = (k, on) => `<nav class="catLinks" aria-label="${k.t('catalogue')}">${link(k.go('catalogue'), k.t('all'), '', on ? '' : ' aria-current="page"')}${Object.entries(copy.cats).map(([key, v]) => link(k.go('cat-' + key), k.t(key), '', on === key ? ' aria-current="page"' : '')).join('')}</nav>`
+// The main page about houses. Its address is the former catalogue, its content also holds the former home page.
+export function catalogue(k) {
+  const { t, c } = k, first = byId(slides[0]), path = [[t('projects'), k.go('catalogue')]]
   const body = `<section class="cover" data-slides='${JSON.stringify(slides.map(id => { const h = byId(id), s = k.asset('houses/' + houseSlug(h)); return { s, n: k.L(h.name), a: k.areaOf(h), f: t(h.form), u: k.go(id), alt: k.imgAlt(h) } })).replace(/'/g, '&#39;')}'>
 <div id="heroPhoto">${k.pic(first, '100vw', { first: true })}</div><div class="heroShade"></div>
-<div class="wrap heroRows"><div class="heroCopy">${tag(c('tag'))}<h1>${c('h1a')} <em>${c('h1b')}</em></h1>
+<div class="wrap heroRows"><div class="heroCopy"><h1><span class="tag">${c('tag')}</span><span class="vh">: </span>${c('h1a')} <em>${c('h1b')}</em></h1>
 <div class="heroActions">${link('#catalogue', t('allHouses') + icon('right'), 'pill opaque')}${link(k.go('designer'), icon('cube') + t('create3d'), 'pill glass')}</div></div>
 <div class="heroBottom flex"><div class="carousel row"><button class="orb" type="button" data-slide="-1" aria-label="${t('prev')}">${icon('left')}</button><button class="orb" type="button" data-slide="1" aria-label="${t('next')}">${icon('right')}</button><div class="pages row"><b data-slideno>01</b><i class="meter"></i><span>0${slides.length}</span></div></div>
 <a id="feature" class="row" href="${k.go(first.id)}"><span><b data-slidename>${esc(k.L(first.name))}</b><small data-slideinfo>${k.areaOf(first)} · ${t(first.form)}</small></span><span class="orb">${icon('go')}</span></a></div></div></section>
-<section class="wrap catalog" id="catalogue"><div class="flex catalogHead"><h2>${t('catalogue')}<sup data-count>${houses.length}</sup></h2>${tiers(k)}</div>${filters(k)}${cards(k, houses, 0)}</section>
+<section class="wrap catalog" id="catalogue"><div class="flex catalogHead"><h2>${t('catalogue')}<sup data-count>${houses.length}</sup></h2>${tiers(k)}</div><p class="big catText">${c('catText')}</p>${catLinks(k)}${filters(k)}${cards(k, houses, 0)}${invite(k)}</section>
 ${designerBlock(k)}
-<section class="wrap intro"><div>${tag(site.name)}<h2>${c('introTitle')}</h2></div><div><p class="big">${c('introText')}</p><div class="ways"><a href="${k.go('catalogue')}"><h3>${c('way1')}${icon('go')}</h3><p>${c('way1t')}</p></a><a href="${k.go('designer')}"><h3>${c('way2')}${icon('go')}</h3><p>${c('way2t')}</p></a></div></div></section>
+<section class="wrap intro"><div>${tag(site.name)}<h2>${c('introTitle')}</h2></div><div><p class="big">${c('introText')}</p><div class="ways"><a href="#catalogue"><h3>${c('way1')}${icon('go')}</h3><p>${c('way1t')}</p></a><a href="${k.go('designer')}"><h3>${c('way2')}${icon('go')}</h3><p>${c('way2t')}</p></a></div></div></section>
 <section class="wrap services" id="services">${tag(t('services'))}<h2>${c('servTitle')}</h2><div class="servGrid">${landings.map(p => `<a href="${k.go('land-' + p.id)}">${k.pic(byId(p.image), '(max-width:760px) 92vw, 23vw', { alt: k.L(p.h1) })}<h3>${k.L(p.nav)}${icon('go')}</h3><p>${k.L(p.lead)}</p></a>`).join('')}</div></section>
 <section class="wrap process" id="process"><div>${tag(t('process'))}<h2>${c('processTitle')}</h2>${link(`tel:${site.tel}`, icon('phone') + t('callOrder'), 'pill dark')}</div><div>${stepList(k)}</div></section>
 <section class="wrap why"><h2>${c('whyTitle')}</h2><ul>${copy.why.map(([h, p]) => `<li><h3>${k.x(h)}</h3><p>${k.x(p)}</p></li>`).join('')}</ul></section>`
   const preload = (s => `<link rel="preload" as="image" type="image/avif" imagesrcset="${s}-760.avif 760w, ${s}.avif 1360w" imagesizes="100vw" fetchpriority="high">\n`)(k.asset('houses/' + houseSlug(first)))
-  return { path: routes.home[k.lang], html: page(k, { title: c('homeTitle'), desc: c('homeDesc'), alternates: routes.home, body, over: true, cls: 'homePage', preload, data: [business(k), { '@type': 'WebSite', '@id': k.env.origin + k.env.base + '#site', url: k.env.origin + k.env.base, name: site.name, inLanguage: ['hy', 'ru', 'en'], publisher: { '@id': k.env.origin + k.env.base + '#company' } }] }) }
-}
-const listData = (k, list) => ({ '@type': 'ItemList', numberOfItems: list.length, itemListElement: list.map((h, i) => ({ '@type': 'ListItem', position: i + 1, url: k.env.origin + k.go(h.id), name: k.L(h.name) })) })
-const catLinks = (k, on) => `<nav class="catLinks" aria-label="${k.t('catalogue')}">${link(k.go('catalogue'), k.t('all'), '', on ? '' : ' aria-current="page"')}${Object.entries(copy.cats).map(([key, v]) => link(k.go('cat-' + key), k.t(key), '', on === key ? ' aria-current="page"' : '')).join('')}</nav>`
-export function catalogue(k) {
-  const path = [[k.t('projects'), k.go('catalogue')]]
-  const body = `<div class="wrap head">${crumbs(k, path)}<h1>${k.c('catTitle')}</h1><p class="big">${k.c('catText')}</p>${catLinks(k)}</div><section class="wrap catalog flush" id="catalogue"><div class="flex catalogHead"><h2 class="small">${k.t('catalogue')}<sup data-count>${houses.length}</sup></h2>${tiers(k)}</div>${filters(k)}${cards(k, houses, 3)}</section>${designerBlock(k)}`
-  return { path: routes.catalogue[k.lang], html: page(k, { title: `${k.c('catTitle')} | ${site.name}`, desc: k.c('catText'), alternates: routes.catalogue, nav: 'catalogue', body, data: [crumbData(k, path), listData(k, houses)] }) }
+  return { path: routes.catalogue[k.lang], html: page(k, { title: c('homeTitle'), desc: c('homeDesc'), alternates: routes.catalogue, nav: 'catalogue', body, over: true, cls: 'homePage', preload, data: [crumbData(k, path), { '@type': 'Service', name: c('tag'), description: c('homeDesc'), serviceType: t('building'), provider: business(k), areaServed: { '@type': 'Country', name: L(k, 'Հայաստան', 'Армения', 'Armenia') }, url: k.env.origin + k.go('catalogue') }, listData(k, houses)] }) }
 }
 export function category(k, key) {
   const v = copy.cats[key], list = houses.filter(h => h.form === key), title = k.x(v.title), path = [[k.t('projects'), k.go('catalogue')], [title, k.go('cat-' + key)]], text = k.x(v.text)
@@ -157,7 +155,7 @@ export function contacts(k) {
 }
 export function notFound(k) {
   const { t, c } = k
-  const body = `<div class="wrap head lost"><p class="tag">404</p><h1>${c('nfTitle')}</h1><p class="big">${c('nfText')}</p><div class="btnRow">${more(k.go('catalogue'), t('allHouses'), 'pill dark')}${link(k.go('designer'), icon('cube') + t('create3d'), 'pill outline')}</div></div>`
+  const body = `<div class="wrap head lost"><p class="tag">404</p><h1>${c('nfTitle')}</h1><p class="big">${c('nfText')}</p><div class="btnRow">${more(k.go('catalogue'), t('allHouses'), 'pill dark')}${more(k.go('renovation'), t('renovation'))}${link(k.go('designer'), icon('cube') + t('create3d'), 'pill outline')}</div></div>`
   return { path: '/404.html', html: page(k, { title: `${c('nfTitle')} | ${site.name}`, desc: c('nfText'), body, noindex: true }) }
 }
 export function admin(k) {

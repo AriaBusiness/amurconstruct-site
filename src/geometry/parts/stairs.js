@@ -25,6 +25,22 @@ function stairStudy(g,layout,q,rough,walk){
  for(let i=0;i<=11;i++)rod([x-1.10+i*.1,y,z],[x-1.10+i*.1,y+.976,z])
  if(!layout.level)B(rough?'concrete':'white',x,y-.091,f+.57,2.2,.182,1.138)
 }
+// Entrance door seen from inside: frame, boarded leaf and a handle on both sides.
+function houseEntryLeaf(g,l,r,y,top,z,glazed){
+ const B=g.box.bind(g),w=r-l,c=(l+r)/2,h=top-y
+ for(const edge of [l+.024,r-.024])B('frame',edge,y+h/2,z,.048,h,.17)
+ for(const head of [y+.017,top-.026])B('frame',c,head,z,w-.096,.044,.17)
+ B(glazed?'glass':'oak',c,y+h/2,z,w-.096,h-.076,.081)
+ for(const side of [-1,1]){
+  if(!glazed){
+   const panels=Math.max(4,Math.round((w-.1)/.15))
+   for(let i=1;i<panels;i++)B('graphite',l+.05+(w-.1)*i/panels,y+h/2,z+side*.042,.006,h-.11,.005)
+  }
+  const u=r-.163
+  B('brass',u,y+1.1,z+side*.116,.032,.667,.035)
+  for(const mount of [.845,1.355])B('brass',u,y+mount,z+side*.078,.032,.032,.087)
+ }
+}
 function facadeStudy(g,layout,q,wall,ht,walk,rough){
  const B=g.box.bind(g),zp=q.row?q.z+q.d:q.z
  let prev=q.x
@@ -33,11 +49,9 @@ function facadeStudy(g,layout,q,wall,ht,walk,rough){
   const x=axis-layout.left,a=x-width/2,b=x+width/2,low=Math.min(ht,base),top=Math.min(ht,cap)
   chunk(prev,a,0,ht);chunk(a,b,0,low)
   if(top>low){
-   for(const e of [a,b])chunk(e-.028,e+.028,low,top,'frame',.184)
-   if(isDoor){
-     chunk(a+.025,b-.025,low,top,layout.loftDoor?'glass':'oak',.069)
-     B('brass',b-.141,1.01,zp-.07,.04,.214,.06)
-   }else{
+   if(isDoor)houseEntryLeaf(g,a,b,low,top,zp,layout.loftDoor)
+   else{
+    for(const e of [a,b])chunk(e-.028,e+.028,low,top,'frame',.184)
     if(walk)chunk(a+.02,b-.02,low,top,'glass',.027)
     const n=Math.ceil(width/1.53)
     for(let i=1;i<n;i++)chunk(a+width*i/n-.022,a+width*i/n+.022,low,top,'frame',.084)

@@ -47,7 +47,7 @@ export const business = k => ({
 
 const logo = (k, cls = 'mark') => `<a href="${k.go('home')}" class="${cls}" aria-label="${site.name}"><img src="${k.asset('img/brand/logo.svg')}" width="1132" height="232" alt="${site.name}"></a>`
 function header(k, o) {
-  const { t } = k, nav = [['projects', k.go('catalogue'), 'catalogue'], ['designer', k.go('designer'), 'designer'], ['services', k.go('home') + '#services', ''], ['process', k.go('home') + '#process', ''], ['contacts', k.go('contacts'), 'contacts']]
+  const { t } = k, nav = [['houses', k.go('catalogue'), 'catalogue'], ['navFlats', k.go('renovation'), 'renovation'], ['designer', k.go('designer'), 'designer'], ['process', k.go('catalogue') + '#process', ''], ['contacts', k.go('contacts'), 'contacts']] // ui: houses navFlats
   const alt = l => o.alternates ? k.url(o.alternates[l]) : k.url(routes.home[l])
   return `<header class="top${o.over ? ' over' : ' solid'}"><div class="wrap topRow">${logo(k)}
 <nav class="mainNav" aria-label="${t('menu')}">${nav.map(([n, u, id]) => link(u, t(n), '', o.nav === id && id ? ' aria-current="page"' : '')).join('')}</nav>
@@ -59,12 +59,12 @@ function header(k, o) {
 function footer(k) {
   const { t } = k
   return `<footer><div class="wrap foot"><div class="footGrid"><div>${logo(k)}<p>${icon('pin')}${site.city[k.lang]}</p></div>
-<div><p class="fh">${t('pages')}</p><ul>${[['projects', 'catalogue'], ['designer', 'designer'], ['contacts', 'contacts']].map(([n, r]) => `<li>${link(k.go(r), t(n))}</li>`).join('')}${Object.keys(copy.cats).map(c => `<li>${link(k.go('cat-' + c), k.x(copy.cats[c].title))}</li>`).join('')}</ul></div>
-<div><p class="fh">${t('services')}</p><ul>${landings.map(p => `<li>${link(k.go('land-' + p.id), k.L(p.nav))}</li>`).join('')}</ul></div>
+<div><p class="fh">${t('pages')}</p><ul>${[['projects', 'catalogue'], ['renovation', 'renovation'], ['designer', 'designer'], ['contacts', 'contacts']].map(([n, r]) => `<li>${link(k.go(r), t(n))}</li>`).join('')}${Object.keys(copy.cats).map(c => `<li>${link(k.go('cat-' + c), k.x(copy.cats[c].title))}</li>`).join('')}</ul></div>
+<div><p class="fh">${t('services')}</p><ul>${landings.map(p => `<li>${link(k.go('land-' + p.id), k.L(p.nav))}</li>`).join('')}<li>${link(k.go('renovation'), t('renovation'))}</li></ul></div>
 <div class="contacts"><a href="tel:${site.tel}">${site.phone}</a><a href="mailto:${site.email}">${site.email}</a><button class="pill glass" type="button" data-open="callback">${icon('phone')}${t('callback')}</button></div></div>
 <div class="fine"><span>© <span data-year>${new Date().getFullYear()}</span> ${site.name}. ${t('rights')}</span>${socialLinks(t)}<a href="#top" class="lineBtn">${t('up')}${icon('up')}</a></div></div></footer>`
 }
-// o: { title, desc, alternates, image, body, script, nav, over, noindex, data:[json-ld], json:{id:value} }
+// o: { title, desc, alternates, image, body, script, nav, over, noindex, follow, styles:[extra css], data:[json-ld], json:{id:value} }
 export function page(k, o) {
   const { lang, env } = k, abs = p => env.origin + p, self = o.alternates ? k.url(o.alternates[lang]) : null, index = env.live && !o.noindex, image = abs(o.image || k.asset('img/og-image.jpg')), graph = (o.data || []).filter(Boolean)
   return `<!doctype html>
@@ -74,7 +74,7 @@ export function page(k, o) {
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${esc(o.title)}</title>
 <meta name="description" content="${esc(o.desc)}">
-<meta name="robots" content="${index ? 'index, follow, max-image-preview:large' : 'noindex, nofollow'}">
+<meta name="robots" content="${index ? 'index, follow, max-image-preview:large' : env.live && o.follow ? 'noindex, follow' : 'noindex, nofollow'}">
 ${self ? `<link rel="canonical" href="${abs(self)}">
 ${langs.map(l => `<link rel="alternate" hreflang="${l}" href="${abs(k.url(o.alternates[l]))}">`).join('\n')}
 <link rel="alternate" hreflang="x-default" href="${abs(k.url(o.alternates.hy))}">
@@ -83,7 +83,7 @@ ${langs.map(l => `<link rel="alternate" hreflang="${l}" href="${abs(k.url(o.alte
 <meta property="og:image" content="${image}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:locale" content="${ogLocale[lang]}">${langs.filter(l => l !== lang).map(l => `<meta property="og:locale:alternate" content="${ogLocale[l]}">`).join('')}
 <meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#233d31"><meta name="format-detection" content="telephone=no">
 <link rel="icon" href="${k.asset('img/brand/favicon.ico')}" sizes="32x32"><link rel="icon" href="${k.asset('img/brand/favicon.svg')}" type="image/svg+xml"><link rel="apple-touch-icon" href="${k.asset('img/brand/apple-touch-icon.png')}"><link rel="manifest" href="${k.asset('img/brand/site.webmanifest')}">
-${o.preload || ''}<link rel="stylesheet" href="${k.asset(env.files.css)}">
+${o.preload || ''}${['css', ...(o.styles || [])].map(n => `<link rel="stylesheet" href="${k.asset(env.files[n])}">`).join('')}
 ${graph.length ? `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c')}</script>` : ''}
 </head>
 <body id="top" class="${o.cls || ''}">

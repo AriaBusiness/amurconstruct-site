@@ -1,4 +1,5 @@
-// Interface texts: [Armenian, Russian, English]. Page copy lives in copy.js, option labels in data/options.js.
+// Interface texts: [Armenian, Russian, English]. Page copy lives in copy.js, option labels in data/options.js, apartment renovation in renovation.js.
+import { renoUi } from './renovation.js'
 export const ui = {
   // Navigation
   projects: ['Տների նախագծեր', 'Проекты домов', 'House designs'], designer: ['3D կոնստրուկտոր', '3D-конструктор', '3D designer'], services: ['Ծառայություններ', 'Услуги', 'Services'], process: ['Ինչպես ենք կառուցում', 'Как мы строим', 'How we build'],
@@ -51,6 +52,8 @@ export const ui = {
   // Contact form
   formTitle: ['Մենք ձեզ կզանգահարենք', 'Мы вам перезвоним', 'We will call you back'], formText: ['Թողեք անունը և հեռախոսահամարը։ Կզանգահարենք աշխատանքային ժամերին։', 'Оставьте имя и телефон. Позвоним в рабочее время.', 'Leave your name and phone number. We call back during working hours.'], details: ['Հավելյալ տեղեկություններ', 'Дополнительно', 'More details'], send: ['Ուղարկել', 'Отправить', 'Send'], sending: ['Ուղարկվում է…', 'Отправляем…', 'Sending…'], sent: ['Շնորհակալություն, հայտն ուղարկված է։ Կկապվենք ձեզ հետ։', 'Спасибо, заявка отправлена. Мы свяжемся с вами.', 'Thank you, your request has been sent. We will be in touch.'], sendError: ['Չհաջողվեց ուղարկել։ Փորձեք մի փոքր ուշ կամ զանգահարեք մեզ։', 'Не удалось отправить. Попробуйте чуть позже или позвоните нам.', 'Could not send. Please try again later or call us.'], needName: ['Գրեք ձեր անունը', 'Укажите имя', 'Enter your name'], needPhone: ['Նշեք ճիշտ հեռախոսահամար', 'Укажите правильный номер телефона', 'Enter a valid phone number'], needEmail: ['Նշեք ճիշտ էլ. հասցե', 'Укажите правильный email', 'Enter a valid email'], sendUnclear: ['Չհաջողվեց հաստատել ուղարկումը։ Ձեր տվյալները մնացել են ձևում։ Փորձեք կրկին կամ զանգահարեք մեզ։', 'Не удалось подтвердить отправку. Данные остались в форме. Попробуйте ещё раз или позвоните нам.', 'We could not confirm that the request was sent. Your details are still in the form. Please try again or call us.'], loadError: ['Չհաջողվեց բեռնել տների ցանկը։ Ստուգեք ինտերնետը և փորձեք կրկին։', 'Не удалось загрузить список домов. Проверьте интернет и попробуйте ещё раз.', 'Could not load the list of homes. Check your connection and try again.'], retry: ['Փորձել կրկին', 'Повторить', 'Try again'], saveError: ['Չհաջողվեց պահպանել այս սարքում', 'Не удалось сохранить на этом устройстве', 'Could not save on this device'], optional: ['ըստ ցանկության', 'необязательно', 'optional'], attached: ['Հայտին կկցվի՝', 'К заявке будет приложен:', 'Attached to the request:']
 }
+for (const k in renoUi) if (k in ui) throw Error('Two texts use the same key: ' + k)
+Object.assign(ui, renoUi)
 const at = { hy: 0, ru: 1, en: 2 }
 const real = { demoPrice: 'realPrice', demoPrices: 'realPrices' }
 export const translator = (lang, prices) => (key, d) => ui[prices?.demo === false && real[key] || key]?.[at[lang]] ?? d ?? key
