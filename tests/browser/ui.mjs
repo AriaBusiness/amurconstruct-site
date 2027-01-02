@@ -61,6 +61,16 @@ const suite = {
     const q = await open('/ru/remont-kvartir/'); ok(await q.run(`const real=window.fetch;window.fetch=()=>Promise.reject(new TypeError('offline'));fill('[data-f=city]','yerevan');await wait(300);const a=$q('#toast,.toast');window.fetch=real;return ${shown}===9&&$q('[data-f=city]').value===''`), 'no internet: the list stays'); await q.close()
   },
   // Page of a complex without 3D: pictures, plan and every control around them.
+  // A visitor's whole way: filter, complex, flat, reload, the Back button of the browser, a phone held sideways.
+  async journey() {
+    const p = await open('/ru/remont-kvartir/'), at = () => p.js('location.pathname+location.hash'), ready = () => p.until("document.readyState==='complete'").then(() => p.sleep(350)), back = async () => { await p.js('history.back()'); await p.sleep(300); await ready() }
+    await p.run(`fill('[data-f=city]',[...$q('[data-f=city]').options].find(o=>/Yerevan|Երևան|Ереван/.test(o.value+o.textContent)).value);await wait(250);fill('[data-f=beds]','2');await wait(250)`)
+    const list = await at(), n = await p.js(`$q('[data-n]').textContent`), href = await p.js(`$q('.rCard:not([hidden]) a').getAttribute('href')`); ok(/#.*city=/.test(list) && +n > 0 && +n < 81, 'filters are kept in the address')
+    await p.js(`$q('.rCard:not([hidden]) a').click()`); await p.sleep(300); await ready(); ok((await at()).startsWith(href.split('#')[0]), 'the card opens its complex')
+    await p.run(`await press('[data-r="style:2"]');await press('[data-r="tab:plan"]')`); const flat = await at(); await p.js('location.reload()'); await p.sleep(300); await ready(); ok(await at() === flat && await p.js(`$q('[data-r="style:2"]').getAttribute('aria-pressed')`) === 'true' && await p.js(`$q('[data-r="tab:plan"]').getAttribute('aria-pressed')`) === 'true', 'style and tab survive a reload')
+    await back(); ok(await at() === list && await p.js(`$q('[data-n]').textContent`) === n, 'Back returns to the same filters'); await p.js(`document.querySelector('header a[href="/ru/"]').click()`); await p.sleep(300); await ready(); ok(await at() === '/ru/', 'the logo leads to the start page'); ok(!errors(p).length, 'errors ' + errors(p)[0]); await p.close()
+    for (const u of ['/', '/ru/remont-kvartir/', '/bnakaranneri-veranorogum/allur-residence/', '/ru/proekty-domov/evening-light/', '/en/3d-designer/']) { const q = await open(u, { w: 844, h: 390, mobile: true, dpr: 2 }); ok(await q.js('document.documentElement.scrollWidth<=innerWidth&&!!document.querySelector("h1")'), 'sideways ' + u); await q.close() }
+  },
   async flat() {
     const p = await open('/ru/remont-kvartir/novavan-residence/'), hero = `$q('.aHero .aImage').getAttribute('src')`
     ok(await p.run(`const i=$q('.aHero .aImage');await until(()=>i.complete);const r=i.getBoundingClientRect();return i.naturalWidth===+i.getAttribute('width')&&r.width<=i.naturalWidth+.5&&Math.abs(r.width/r.height-i.naturalWidth/i.naturalHeight)<.02`), 'picture is whole and not enlarged')
