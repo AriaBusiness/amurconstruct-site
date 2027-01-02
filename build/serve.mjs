@@ -19,7 +19,8 @@ http.createServer((q, r) => {
   if (f !== out && !f.startsWith(out + path.sep)) return r.writeHead(403).end()
   if (fs.existsSync(f) && fs.statSync(f).isDirectory()) { if (!p.endsWith('/')) return r.writeHead(301, { location: p + '/' }).end(); f = path.join(f, 'index.html') }
   const ok = fs.existsSync(f); if (!ok) f = path.join(out, '404.html')
-  let body = fs.readFileSync(f); const ext = path.extname(f), head = { 'content-type': types[ext] || 'application/octet-stream', 'cache-control': /assets\/app\//.test(p) ? 'max-age=31536000, immutable' : 'max-age=600' }
+  let body; try { body = fs.readFileSync(f) } catch { return r.writeHead(503, { 'retry-after': '3' }).end('The site is being built, try again in a few seconds') } // a build is running
+  const ext = path.extname(f), head = { 'content-type': types[ext] || 'application/octet-stream', 'cache-control': /assets\/app\//.test(p) ? 'max-age=31536000, immutable' : 'max-age=600' }
   if (/html|js|css|json|svg|xml|txt/.test(ext) && /gzip/.test(q.headers['accept-encoding'] || '')) { body = zlib.gzipSync(body, { level: 6 }); head['content-encoding'] = 'gzip' }
   r.writeHead(ok ? 200 : 404, head).end(body)
 }).listen(port, host, () => console.log(`http://${host === '127.0.0.1' ? 'localhost' : host}:${port}/`))

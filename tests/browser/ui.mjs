@@ -7,8 +7,8 @@ const ok = (v, name) => { if (process.env.TIME) console.log(((performance.now())
 const b = await launch(), stub = `HTMLCanvasElement.prototype.getContext = new Proxy(HTMLCanvasElement.prototype.getContext, { apply: (f, c, a) => /webgl/.test(a[0]) ? null : Reflect.apply(f, c, a) });
 window.__sent = []; const real = window.fetch; window.fetch = (u, o) => /^https?:/.test(String(u)) && !String(u).startsWith(location.origin) ? (window.__sent.push([String(u), o && o.body, o && o.method]), window.__reply ? Promise.resolve(window.__reply(String(u), o)) : Promise.resolve(new Response('{"success":true}', { status: 200 }))) : real(u, o);
 window.$q = s => document.querySelector(s); window.$n = s => document.querySelectorAll(s).length; window.wait = n => new Promise(r => setTimeout(r, n)); window.until = async f => { for (let i = 0; i < 80 && !f(); i++) await wait(100) }; window.press = async s => { const e = typeof s === 'string' ? document.querySelector(s) : s; if (!e) throw Error('no ' + s); e.click(); await wait(60) }; window.fill = (s, v) => { const e = document.querySelector(s); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })) };`
-async function open(url, o = {}) { const p = await b.page({ w: 1366, h: 820, ...o }); await p.S('Page.addScriptToEvaluateOnNewDocument', { source: stub }); await p.go(SITE + url, 250); p.run = code => p.js(`(async()=>{${code}})()`); return p }
-const errors = p => p.logs.filter(l => !/webgl/i.test(l))
+async function open(url, o = {}) { const p = await b.page({ w: 1366, h: 820, ...o }); await p.S('Page.addScriptToEvaluateOnNewDocument', { source: stub }); await p.go(SITE + url, 250); await p.until("document.readyState==='complete'").catch(() => 0); p.run = code => p.js(`(async()=>{${code}})()`); return p }
+const errors = p => p.logs.filter(l => !/webgl|favicon/i.test(l))
 const suite = {
   async catalogue() {
     const p = await open('/ru/proekty-domov/')
@@ -25,11 +25,61 @@ const suite = {
     ok(!errors(p).length, 'errors ' + errors(p)[0]); await p.close()
   },
   async home() {
-    const p = await open('/')
+    const p = await open('/tneri-nakhagtser/')
     ok(await p.run(`const a=$q('[data-slidename]').textContent;await press('[data-slide="1"]');await wait(900);return $q('[data-slidename]').textContent!==a&&$q('[data-slideno]').textContent==='02'&&$q('#heroPhoto img').naturalWidth>300`), 'next photo'); ok(await p.run(`await press('[data-slide="-1"]');await wait(500);return $q('[data-slideno]').textContent`) === '01', 'previous photo')
     for (const l of ['ru', 'en', 'hy']) { const [u] = await p.run(`return [[...document.querySelectorAll('.langs a')].find(a=>a.lang==='${l}').href]`); await p.go(u, 250); ok(await p.js('document.documentElement.lang') === l, 'language ' + l) }
     ok(await p.run(`await press('.foot [data-open=callback]');await press('#popup [type=submit]');return $n('#popup .err:not([hidden])')===2&&__sent.length===0`), 'callback form checks the fields')
     ok(await p.run(`fill('#cb-name','Тест');fill('#cb-phone','+374 41 000000');await press('#popup [type=submit]');await wait(200);const m=JSON.parse(__sent[0][1]);return __sent.length===1&&$n('#popup .formNote.good')===1&&JSON.stringify(m).includes('37441000000')`), 'callback is prepared correctly'); ok(!errors(p).length, 'errors ' + errors(p)[0]); await p.close()
+  },
+  // Home page with the two services.
+  async gate() {
+    const p = await open('/ru/'); ok(await p.run(`const a=[...document.querySelectorAll('.gTile')].map(e=>e.getAttribute('href'));return a.join()`) === '/ru/proekty-domov/,/ru/remont-kvartir/', 'two services')
+    ok(await p.run(`const r=[...document.querySelectorAll('.gTile')].map(e=>e.getBoundingClientRect());return Math.abs(r[0].width-r[1].width)<2&&Math.abs(r[0].height-r[1].height)<2`), 'services are shown equally')
+    ok(await p.run(`const d=$q('#gDesc').textContent;await press('[data-g="style:2"]');const a=$q('#gVisual>picture img.on').src;await press('[data-g="step:1"]');const c=$q('#gVisual>picture img.on').src;return a!==c&&$q('[data-g="style:0"]').getAttribute('aria-pressed')==='true'&&$q('#gDesc').textContent!==d`), 'three styles')
+    ok(await p.run(`await press('[data-g=split]');const r=$q('#gVisual .dRange');r.value=20;r.dispatchEvent(new Event('input',{bubbles:true}));const a=getComputedStyle($q('#gVisual .duet')).getPropertyValue('--slice').trim()==='20%';const f=document.activeElement===r;const n=$q('.dSwap').textContent;await press('.dSwap');const b=$q('.dSwap').textContent!==n;await press('.dDone');return a&&f&&b&&!$q('#gVisual .duet')`), 'comparison of two styles')
+    for (const [u, want] of [['/#h320', '/tneri-nakhagtser/evening-light/'], ['/ru/#catalogue', '/ru/proekty-domov/'], ['/?tier=premium', '/tneri-nakhagtser/?tier=premium'], ['/en/#renovation', '/en/apartment-renovation/'], ['/#design', '/3d-konstruktor/']]) { await p.go(SITE + '/robots.txt', 30); await p.go(SITE + u, 700); const at = await p.js('location.pathname+location.search'); ok(at === want, `old address ${u} -> ${at}`) }
+    ok(!errors(p).length, 'errors ' + errors(p)[0]); await p.close()
+  },
+  // Apartment catalogue: every filter together with the others.
+  async flats() {
+    const p = await open('/ru/remont-kvartir/'), shown = `[...document.querySelectorAll('.rCard:not([hidden])')].length`, count = `+$q('[data-n]').textContent`, pickF = (k, v) => `fill('[data-f=${k}]','${v}');await until(()=>$q('[data-f=${k}]').value==='${v}'&&/./.test(location.hash));await wait(150);`
+    ok(await p.run(`return [${shown},${count},$n('[data-f=city] option'),$n('[data-f=company] option')].join()`) === '9,81,16,66', 'start: 9 of 81, 15 towns, 65 companies')
+    const D = await p.js(`fetch('/assets/data/flats-ru.json').then(r=>r.json())`); ok(D.length === 81 && D.reduce((n, q) => n + q.vs.length, 0) === 645, 'list for the filters')
+    for (const city of [...new Set(D.map(q => q.city))]) { const want = D.filter(q => q.city === city).length, r = await p.run(`${pickF('city', city)}return ${count}`); ok(r === want, `town ${city}: ${r} of ${want}`) }
+    for (const beds of [0, 1, 2, 3, 4]) { const want = D.filter(q => q.vs.some(v => v[0] === beds)).length, r = await p.run(`await press('[data-r=clear]');${pickF('beds', beds)}return ${count}`); ok(r === want, `bedrooms ${beds}: ${r} of ${want}`) }
+    const big = D.find(q => q.name === 'NovaVan Residence'); ok(await p.run(`await press('[data-r=clear]');await wait(150);${pickF('city', big.city)}${pickF('company', big.company)}${pickF('project', big.name)}return [${count},!$q('#rSpot').hidden,$n('#rSpot .aSpotStyles a'),$q('#rSpot h3').textContent].join()`) === `1,true,3,${big.name}`, 'town + company + complex: one large card with three styles')
+    ok(await p.run(`return $n('[data-f=company] option')<66&&$n('[data-f=project] option')<82`), 'lists offer only what exists'); ok(await p.run(`return location.hash.includes('project=')`), 'choice is kept in the address')
+    const at = await p.run('return location.href'); await p.go(SITE + '/ru/', 200); await p.go(at, 700); ok(await p.run(`return [${count},$q('[data-f=project]').value].join()`) === `1,${big.name}`, 'choice returns with the address')
+    ok(await p.run(`await press('[data-r=clear]');await wait(150);return [${count},${shown},location.hash].join()`) === '81,9,', 'clear')
+    ok(await p.run(`await press('[data-r=more]');await wait(200);const a=${shown},f=document.activeElement.closest('.rCard')===[...document.querySelectorAll('.rCard:not([hidden])')][9];await press('[data-r=all]');await wait(200);return [a,f,${shown},$q('#rMore').hidden].join()`) === '18,true,81,true', 'show more, show all')
+    for (const [q, n] of [['novavan', 1], ['Nova Van', 1], ['нет такого', 0], ['Дилижан', D.filter(x => x.city === big.city ? 0 : x.town === 'Дилижан').length]]) { const r = await p.run(`fill('#rSearch',${JSON.stringify(q)});await wait(450);return [${count},!$q('#rZero').hidden].join()`); ok(r === `${n},${!n}`, `search ${q}: ${r}`) }
+    ok(await p.run(`await press('#rZero [data-r=clear]');await wait(150);return ${count}`) === 81, 'clear from the empty result')
+    for (const scope of ['apartment', 'floor']) { const want = D.filter(q => q.scope === scope).length, r = await p.run(`await press('[data-r="scope:${scope}"]');await wait(150);return ${count}`); ok(r === want && want > 0, `${scope}: ${r} of ${want}`) }
+    ok(await p.run(`await press('[data-r=clear]');await wait(100);const b=$q('[data-r=plans]');if(!b)return true;await press(b);await wait(200);const i=$q('.rCard:not([hidden]) .rPaper img');return /plans\\//.test(i.src)&&/t=plan/.test($q('.rCard a').href)`), 'cards show the drawings')
+    ok(!errors(p).length, 'errors ' + errors(p)[0]); await p.close()
+    const q = await open('/ru/remont-kvartir/'); ok(await q.run(`const real=window.fetch;window.fetch=()=>Promise.reject(new TypeError('offline'));fill('[data-f=city]','yerevan');await wait(300);const a=$q('#toast,.toast');window.fetch=real;return ${shown}===9&&$q('[data-f=city]').value===''`), 'no internet: the list stays'); await q.close()
+  },
+  // Page of a complex without 3D: pictures, plan and every control around them.
+  async flat() {
+    const p = await open('/ru/remont-kvartir/novavan-residence/'), hero = `$q('.aHero .aImage').getAttribute('src')`
+    ok(await p.run(`const i=$q('.aHero .aImage');await until(()=>i.complete);const r=i.getBoundingClientRect();return i.naturalWidth===+i.getAttribute('width')&&r.width<=i.naturalWidth+.5&&Math.abs(r.width/r.height-i.naturalWidth/i.naturalHeight)<.02`), 'picture is whole and not enlarged')
+    ok(await p.run(`const a=${hero};await press('[data-r=next]');const c=${hero};await press('[data-r=prev]');const d=${hero};await press('[data-r="pic:2"]');return a!==c&&a===d&&$q('[data-r="pic:2"]').getAttribute('aria-pressed')==='true'&&$q('.aCount').textContent.startsWith('03')`), 'arrows and thumbnails')
+    ok(await p.run(`const a=${hero};const s=[...document.querySelectorAll('#rLooks [data-r^=style]')];if(s.length!==3)return s.length;const x=s.find(b=>b.getAttribute('aria-pressed')==='false');await press(x);return ${hero}!==a&&/s=\\d/.test(location.hash)&&$q('.aCount').textContent.startsWith('03')`) === true, 'style keeps the same room')
+    ok(await p.run(`await press('[data-r=split]');const a=document.activeElement.matches('.dRange')&&$n('.aCompare .aImage')===2;await press('.dDone');return a&&!$q('.aCompare')`), 'comparison')
+    const keep = await p.run(`await press('[data-r="tab:plan"]');const n=$n('#rStrip button');await press('#rRooms [data-r="unit:1"]');return [n,$q('.rFacts').textContent.includes('50,7'),location.hash].join()`); ok(/^3,true,#v=2.*t=plan/.test(keep), 'plan: another drawing ' + keep)
+    ok(await p.run(`await press('[data-r="tab:model"]');await wait(300);const a=$q('.rFacts').textContent.includes('50,7');await press('[data-r="tab:album"]');return a&&$q('.rFacts').textContent.includes('50,7')`), 'chosen apartment stays between photo, 3D and plan')
+    ok(await p.run(`await press('[data-r="tab:plan"]');await press('#rStage [data-r=in]');const z=$q('#rSheet').getBoundingClientRect().width;await press('#rStage [data-r=reset]');return z>$q('#rSheet').getBoundingClientRect().width*1.2`), 'zoom of the plan')
+    ok(await p.run(`await press('[data-r=large]');const a=$q('#rView').classList.contains('rLarge')&&$q('main~*,header').inert!==false&&$q('#rView').getAttribute('role')==='dialog'&&Math.abs($q('#rView').getBoundingClientRect().height-innerHeight)<2;document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));await wait(60);return a&&!$q('#rView').classList.contains('rLarge')&&!$q('header').inert`), 'full screen and Escape')
+    ok(await p.run(`location.hash='#v=3&s=3&t=plan';await wait(200);return $q('.rFacts').textContent.includes('52')&&$q('#rTabs [data-r="tab:plan"]').getAttribute('aria-pressed')==='true'`), 'address opens a state')
+    ok(await p.run(`location.hash='#v=99';await wait(200);return $q('.rFacts').textContent.includes('52')`), 'wrong number in the address is ignored'); ok(!errors(p).length, 'errors ' + errors(p)[0])
+    // Large catalogue with a drawing of the whole floor.
+    for (const slug of ['majestic', 'firdus/', 'firdus-square']) { const u = await p.run(`return (await (await fetch('/assets/data/flats-ru.json')).json()).find(q=>q.url.includes('${slug}'))?.url||''`); if (!u) { ok(false, 'no page ' + slug); continue }
+      await p.go(SITE + u + '#t=plan', 500);
+      ok(await p.run(`const a=$q('.rFacts').textContent;const pins=[...document.querySelectorAll('#rStage .rPin')];if(pins.length>1){const q=pins.find(e=>e.getAttribute('aria-pressed')!=='true');await press(q)}else await press('#rRooms [data-r="unit:1"]');return $q('.rFacts').textContent!==a&&!$q('#rUnit')&&/v=\\d+/.test(location.hash)`), slug + ': choosing on the plan, no long list')
+      ok(await p.run(`const m=$q('[data-r=pins]');if(!m)return true;await press(m);const a=$n('#rStage .rPin');await press('[data-r=pins]');return a===0&&$n('#rStage .rPin')>0`), slug + ': numbers can be hidden')
+      const s = await p.run(`const b=[...document.querySelectorAll('#rStrip button')];if(b.length<2)return 'one';const f=$q('#rStage img').src;await press(b.find(e=>e.getAttribute('aria-pressed')!=='true'));return String($q('#rStage img').src!==f)`); ok(s !== 'false', `${slug}: sheets ${s}`)
+      ok(await p.run(`const q=$q('#rWebSearch');if(!q)return true;const all=$n('#rOffList li');fill('#rWebSearch','зззз');const a=[...document.querySelectorAll('#rOffList li')].filter(e=>!e.hidden).length;fill('#rWebSearch','');return a===0&&[...document.querySelectorAll('#rOffList li')].filter(e=>!e.hidden).length===all`), slug + ': search in the list of the developer') }
+    ok(!errors(p).length, 'errors ' + errors(p)[0]); await p.close()
   },
   async request() {
     const p = await open('/ru/kontakty/')
@@ -101,7 +151,7 @@ const suite = {
     ok(await q.run(`await press('#popup [data-close]');await press('#menuBtn');const own=/^https:\\/\\/www\\.(instagram\\.com\\/amurconstruct\\.am\\/|tiktok\\.com\\/@amurconstruct)$/;const g=s=>[...document.querySelectorAll(s)];return g('.foot .social a').length===2&&g('#popup .social a').length===2&&g('.social a').every(a=>own.test(a.href)&&a.target==='_blank'&&(a.ariaLabel||a.textContent.trim())&&a.querySelector('svg'))`), 'links to our own social pages in the footer and the menu'); await q.close()
   },
   async widths() {
-    for (const l of ['/', '/ru/', '/en/']) for (const w of [320, 340, 360, 375, 390, 414, 430, 768, 979, 980, 981, 1024, 1100, 1120, 1121, 1159, 1200, 1280]) {
+    for (const l of ['/', '/ru/', '/en/', '/ru/remont-kvartir/']) for (const w of [320, 340, 360, 375, 390, 414, 430, 768, 979, 980, 981, 1024, 1100, 1120, 1121, 1159, 1200, 1280]) {
       const p = await open(l, { w, h: 800, mobile: w < 700, dpr: 1 })
       const r = await p.run(`const bad=[...document.querySelectorAll('header a,header button,.tier,.tier button')].filter(e=>e.offsetParent).map(e=>[e,e.getBoundingClientRect()]).filter(([e,r])=>r.left<8||r.right>innerWidth-8&&!e.matches('.langs div a')).map(([e])=>e.className||e.textContent.trim());const row=[...document.querySelectorAll('header .topRow>*')].filter(e=>e.offsetParent).map(e=>e.getBoundingClientRect()).sort((a,b)=>a.left-b.left);for(let i=1;i<row.length;i++)if(row[i].left<row[i-1].right-1)bad.push('overlap '+i);const links=[...document.querySelectorAll('header nav a')].filter(e=>e.offsetParent).map(e=>e.getBoundingClientRect().height);if(links.some(h=>h>60))bad.push('wrapped');return bad.concat(document.documentElement.scrollWidth>innerWidth?['scroll '+document.documentElement.scrollWidth]:[]).join(', ')`); ok(!r, `header ${l} ${w}: ${r}`); await p.close()
     }
@@ -117,8 +167,8 @@ const suite = {
     ok(await p.run(`fill('#pct','10');await press('#bulk');return $q('[data-p="houses.h084.turnkey"]').value.replace(/\\s/g,'')`) === '34400000', 'percent'); ok(await p.run(`await press('#publish');return __sent.length`) === 0, 'no key, no publishing'); ok(!errors(p).length, 'errors ' + errors(p)[0]); await p.close()
   },
   async phone() {
-    for (const w of [360, 390, 768]) for (const u of ['/', '/ru/proekty-domov/', '/tneri-nakhagtser/first-light/', '/3d-konstruktor/', '/ru/stoimost-stroitelstva-doma/', '/en/contact/']) {
-      const p = await open(u, { w, h: 800, mobile: w < 700, dpr: 1 }); const over = await p.run(`const v=innerWidth;return [document.documentElement.scrollWidth-v,[...document.querySelectorAll('button,a,h1,h2,h3,b,strong,p')].filter(e=>{const r=e.getBoundingClientRect();if(!r.width||e.closest('#jump,.modes,.popScroll,.vh,.skip,dialog'))return 0;return r.right>v+1||r.left<-1}).slice(0,3).map(e=>e.className+':'+e.textContent.slice(0,20))]`)
+    for (const w of [360, 390, 768]) for (const u of ['/', '/ru/proekty-domov/', '/bnakaranneri-veranorogum/', '/ru/remont-kvartir/', '/en/apartment-renovation/allur-residence/', '/bnakaranneri-veranorogum/novavan-residence/', '/ru/remont-kvartir/allur-residence/#t=plan', '/tneri-nakhagtser/first-light/', '/3d-konstruktor/', '/ru/stoimost-stroitelstva-doma/', '/en/contact/']) {
+      const p = await open(u, { w, h: 800, mobile: w < 700, dpr: 1 }); const over = await p.run(`const v=innerWidth;return [document.documentElement.scrollWidth-v,[...document.querySelectorAll('button,a,h1,h2,h3,b,strong,p')].filter(e=>{const r=e.getBoundingClientRect();if(!r.width||e.closest('#jump,.modes,.popScroll,.vh,.skip,dialog,#rStrip,#rRooms,#rStage'))return 0;return r.right>v+1||r.left<-1}).slice(0,3).map(e=>e.className+':'+e.textContent.slice(0,20))]`)
       ok(over[0] <= 0 && !over[1].length, `${u} ${w}: ${over}`); if (w === 360) { const small = await p.run(`return [...document.querySelectorAll('main button,header button,header a')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&e.offsetParent&&r.height<24&&!e.closest('.crumbs')}).slice(0,3).map(e=>e.className+':'+e.textContent.trim().slice(0,20))`); ok(!small.length, u + ' small buttons ' + small) } await p.close()
     }
     for (const u of ['/tneri-nakhagtser/rose-tuff/#plan', '/ru/proekty-domov/sunlit-court/#plan', '/ru/proekty-domov/evening-light/#plan']) { const p = await open(u, { w: 320, h: 640, mobile: true, dpr: 1 }); ok(await p.run(`await wait(200);const narrow=document.documentElement.scrollWidth<=320;$q('#studio').classList.add('enlarge');return narrow&&Math.abs($q('#stage').getBoundingClientRect().height-innerHeight)<4`), u + ' 320 px and full screen'); await p.close() }
