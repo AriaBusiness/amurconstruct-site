@@ -13,7 +13,7 @@ import { site } from '../data/site.js'
 
 const L = v => pick(v, lang), slugOf = h => h.name.en.toLowerCase().replace(/[^a-z]+/g, '-')
 const ui = { mode: '3d', level: 0, room: null, sheet: 'plan', furniture: true, currency: read('currency', 'AMD'), openStep: null, mort: read('mortgage', { down: prices.mortgage?.down ?? 30, years: prices.mortgage?.term ?? 15, rate: prices.mortgage?.rate ?? 12 }) }
-const studio = $('#studio'), panel = $('#panel'), planStage = $('#planStage'), past = []
+const studio = $('#studio'), panel = $('#panel'), planStage = $('#planStage'), stageBox = $('#stage'), past = []
 const amd = v => money(v, ui.currency, prices.usdRate)
 
 // Start: chosen house from the address, the saved draft, a design from the previous site, defaults.
@@ -137,9 +137,12 @@ function planView() {
 }
 function drawViewList() {
   const box = $('#viewList'), h = toHouse(s), ls = levelsOf(s); if (!ls.includes(ui.level)) ui.level = 0
-  const q = scheme(h, ui.level), legend = ui.mode === 'structure'
+  const q = scheme(h, ui.level), legend = ui.mode === 'structure', floors = $('#floors')
+  floors.hidden = ls.length < 2 || !(ui.mode === 'interior' || ui.mode === 'plan' && ui.sheet === 'plan'); stageBox.toggleAttribute('data-floors', !floors.hidden)
+  const names = ls.map(n => `<button type="button" data-level="${n}">${levelName(h, n, lang)}</button>`).join(''); if (floors.names !== names) floors.innerHTML = floors.names = names
+  for (const b of floors.children) b.setAttribute('aria-pressed', +b.dataset.level === ui.level)
   box.innerHTML = legend ? `<h3>${t('structure')}</h3><ul class="legend"><li style="--c:#d9d2bd">${t('columns')}</li><li style="--c:#d8883c">${t('belts')}</li><li style="--c:#77776f">${t('foundation')}</li><li style="--c:#7ba3a8">${t('slabs')}</li></ul><p class="notes">${t('structureNote')}</p>`
-    : `<div class="flex"><h3>${t('rooms')}</h3><span>${num(q.A, lang)} ${t('m2')}</span></div>${ls.length > 1 ? `<div class="segment">${ls.map(n => `<button type="button" data-level="${n}" aria-pressed="${n === ui.level}">${levelName(h, n, lang)}</button>`).join('')}</div>` : ''}${ui.mode === 'plan' ? `<div class="segment">${[['plan', 'plan'], ['front', 'frontView'], ['side', 'side']].map(([k, n]) => `<button type="button" data-sheet="${k}" aria-pressed="${ui.sheet === k}">${t(n)}</button>`).join('')}</div>` : ''}${ui.mode === 'interior' ? `${ui.room == null ? '' : `<button class="pill outline wide" type="button" id="wholeFloor">${icon('layers')}${t('wholeFloor')}</button>`}<label class="check"><input type="checkbox" id="furniture"${ui.furniture ? ' checked' : ''}${s.service === 'shell' ? ' disabled' : ''}><span>${t('furniture')}</span></label><p class="notes">${t(s.service === 'shell' ? 'shellRooms' : 'furnitureNote')}</p>` : ''}<p class="labelIntro">${t('enterRoom')}</p>${q.rooms.map(r => `<button class="roomRow" type="button" data-room="${r.index}" aria-pressed="${ui.mode === 'interior' && ui.room === r.index}"><i>${String(r.index + 1).padStart(2, '0')}</i><span>${roomTitle(r, lang)}</span><b>${num(r.area, lang)} ${t('m2')}</b>${icon('go')}</button>`).join('')}`
+    : `<div class="flex"><h3>${t('rooms')}${ls.length > 1 ? `: ${levelName(h, ui.level, lang)}` : ''}</h3><span>${num(q.A, lang)} ${t('m2')}</span></div>${ui.mode === 'plan' ? `<div class="segment">${[['plan', 'plan'], ['front', 'frontView'], ['side', 'side']].map(([k, n]) => `<button type="button" data-sheet="${k}" aria-pressed="${ui.sheet === k}">${t(n)}</button>`).join('')}</div>` : ''}${ui.mode === 'interior' ? `${ui.room == null ? '' : `<button class="pill outline wide" type="button" id="wholeFloor">${icon('layers')}${t('wholeFloor')}</button>`}<label class="check"><input type="checkbox" id="furniture"${ui.furniture ? ' checked' : ''}${s.service === 'shell' ? ' disabled' : ''}><span>${t('furniture')}</span></label><p class="notes">${t(s.service === 'shell' ? 'shellRooms' : 'furnitureNote')}</p>` : ''}<p class="labelIntro">${t('enterRoom')}</p>${q.rooms.map(r => `<button class="roomRow" type="button" data-room="${r.index}" aria-pressed="${ui.mode === 'interior' && ui.room === r.index}"><i>${String(r.index + 1).padStart(2, '0')}</i><span>${roomTitle(r, lang)}</span><b>${num(r.area, lang)} ${t('m2')}</b>${icon('go')}</button>`).join('')}`
 }
 function go(mode) {
   ui.mode = mode; studio.dataset.mode = mode; planStage.hidden = mode !== 'plan'

@@ -37,7 +37,8 @@ const suite = {
   },
   async house() {
     const p = await open('/ru/proekty-domov/rose-tuff/')
-    ok(await p.run(`await wait(300);await press('#mode [data-mode=plan]');return !$q('#planStage').hidden&&$n('#planStage [data-room]')>4`), 'floor plan'); ok(await p.run(`const b=[...document.querySelectorAll('[data-level]')].filter(x=>x.offsetParent);await press(b.at(-1));return $n('#planStage [data-room]')>2`), 'second floor')
+    ok(await p.run(`await wait(300);await press('#mode [data-mode=plan]');return !$q('#planStage').hidden&&$n('#planStage [data-room]')>4`), 'floor plan'); ok(await p.run(`const first=$q('#planStage svg').getAttribute('aria-label');await press('#floors [data-level="1"]');const r=$q('#floors').getBoundingClientRect(),z=$q('#stage').getBoundingClientRect(),up=$q('#planStage svg').getAttribute('aria-label');const list=[...document.querySelectorAll('[data-levelrooms]')].find(x=>!x.hidden).dataset.levelrooms;return first.startsWith('1 этаж')&&up.startsWith('2 этаж')&&list==='1'&&$q('#floorName').textContent==='2 этаж'&&r.width>0&&r.top>=z.top&&r.bottom<=z.bottom`), 'second floor is switched on the picture')
+    ok(await p.run(`await press('[data-sheet=front]');const a=$q('#floors').hidden;await press('[data-sheet=plan]');const b=!$q('#floors').hidden;await press('#mode [data-mode=photo]');return a&&b&&$q('#floors').hidden`), 'floor buttons only where they work')
     ok(await p.run(`const o=[...document.querySelectorAll('#properties .offer')];await press(o[1]);return o[1].getAttribute('aria-pressed')==='true'&&o[0].getAttribute('aria-pressed')==='false'`), 'package'); ok(!errors(p).length, 'errors ' + errors(p)[0]); await p.close()
   },
   async designer() {
@@ -120,6 +121,7 @@ const suite = {
       const p = await open(u, { w, h: 800, mobile: w < 700, dpr: 1 }); const over = await p.run(`const v=innerWidth;return [document.documentElement.scrollWidth-v,[...document.querySelectorAll('button,a,h1,h2,h3,b,strong,p')].filter(e=>{const r=e.getBoundingClientRect();if(!r.width||e.closest('#jump,.modes,.popScroll,.vh,.skip,dialog'))return 0;return r.right>v+1||r.left<-1}).slice(0,3).map(e=>e.className+':'+e.textContent.slice(0,20))]`)
       ok(over[0] <= 0 && !over[1].length, `${u} ${w}: ${over}`); if (w === 360) { const small = await p.run(`return [...document.querySelectorAll('main button,header button,header a')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&e.offsetParent&&r.height<24&&!e.closest('.crumbs')}).slice(0,3).map(e=>e.className+':'+e.textContent.trim().slice(0,20))`); ok(!small.length, u + ' small buttons ' + small) } await p.close()
     }
+    for (const u of ['/tneri-nakhagtser/rose-tuff/#plan', '/ru/proekty-domov/sunlit-court/#plan', '/ru/proekty-domov/evening-light/#plan']) { const p = await open(u, { w: 320, h: 640, mobile: true, dpr: 1 }); ok(await p.run(`await wait(200);const narrow=document.documentElement.scrollWidth<=320;$q('#studio').classList.add('enlarge');return narrow&&Math.abs($q('#stage').getBoundingClientRect().height-innerHeight)<4`), u + ' 320 px and full screen'); await p.close() }
     const p = await open('/3d-konstruktor/', { w: 390, h: 800, mobile: true, dpr: 1 }); ok(await p.run(`scrollTo(0,1400);await wait(200);const r=$q('#stage').getBoundingClientRect(),j=$q('#jump').getBoundingClientRect();return r.top===0&&Math.abs(j.top-r.bottom)<3`), 'picture and menu stay visible while scrolling'); ok(await p.run(`await press('#menuBtn');return $n('.mobileLinks a')`) >= 5, 'phone menu'); await p.close()
   }
 }
