@@ -17,9 +17,11 @@ function paint() {
   mix.innerHTML = split ? curtain({ s, t }, big(partner(s)), 'split') : `<button type="button" class="gDivider" data-g="split">${icon('compare')}${t('aCompare')}</button>`
   visual.classList.toggle('dActive', split)
 }
+new IntersectionObserver((list, o) => { if (list.some(e => e.isIntersecting)) { o.disconnect(); visual.classList.add('near') } }, { threshold: .35 }).observe(visual)
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-g],#gMix [data-r]'); if (!b) return
   const [act, v] = (b.dataset.g || b.dataset.r).split(':')
+  visual.classList.add('near')
   if (act === 'style') s.style = +v
   if (act === 'step') s.style = (s.style + +v + 3) % 3
   if (act === 'split') { split = !split; s.at = 50 }

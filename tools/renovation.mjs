@@ -26,7 +26,9 @@ const avif = s => s.avif({ quality: 56, effort: 5 }), webp = s => s.webp({ quali
 for (const f of fs.readdirSync(path.join(from, 'assets/interiors'))) {
   const src = path.join(from, 'assets/interiors', f), name = path.basename(f, path.extname(f)), to = `${out}/interiors/${name}`
   if (name === 'renovation-cover') { make(src, `${to}.avif`, 0, s => s.avif({ quality: 58, effort: 6 })); make(src, `${to}-760.avif`, 760, s => s.avif({ quality: 54, effort: 6 })); make(src, `${to}-760.webp`, 760, webp); make(src, `${to}.webp`, 0, webp); continue }
-  if (f.endsWith('.avif')) copy(src, `${to}.avif`); else make(src, `${to}.avif`, 0, s => s.avif({ quality: 62, effort: 5 }))
+  // Four large AVIF files of the package weigh twice as much as the same picture in WebP: they are packed again, size in pixels unchanged.
+  const m = f.endsWith('.avif') && await sharp(src).metadata(), heavy = m && m.width > 1000 && fs.statSync(src).size * 4 > m.width * m.height
+  if (m && !heavy) copy(src, `${to}.avif`); else make(src, `${to}.avif`, 0, s => s.avif({ quality: heavy ? 60 : 62, effort: heavy ? 7 : 5 }))
   make(src, `${to}.webp`, 0, webp); make(src, `${to}-480.avif`, 480, avif); make(src, `${to}-160.webp`, 160, webp)
 }
 for (const d of fs.readdirSync(path.join(from, 'assets/plans'))) for (const f of fs.readdirSync(path.join(from, 'assets/plans', d))) copy(path.join(from, 'assets/plans', d, f), `${out}/plans/${d}/${f}`)
