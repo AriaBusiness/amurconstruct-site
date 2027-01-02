@@ -34,7 +34,11 @@ function go(mode, keep) {
   sync(); draw()
   if (mode !== 'photo') history.replaceState(null, '', '#' + mode); else if (location.hash) history.replaceState(null, '', location.pathname + location.search)
 }
+const floors = $('#floors')
 function sync() {
+  // The storey buttons belong to the floor plan and the interior.
+  floors.hidden = !floors.childElementCount || !(s.mode === 'interior' || s.mode === 'plan' && s.sheet === 'plan'); stageBox.toggleAttribute('data-floors', !floors.hidden)
+  const storey = $(`[data-level="${s.level}"]`, floors); if (storey) $('#floorName').textContent = storey.textContent
   for (const b of $$('[data-level]')) if (!b.dataset.room) b.setAttribute('aria-pressed', +b.dataset.level === s.level)
   for (const e of $$('[data-levelrooms]')) e.hidden = +e.dataset.levelrooms !== s.level
   for (const b of $$('.roomRow')) b.setAttribute('aria-pressed', s.mode === 'interior' && +b.dataset.level === s.level && +b.dataset.room === s.room)
